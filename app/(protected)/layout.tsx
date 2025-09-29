@@ -16,8 +16,9 @@ export default function ProtectedLayout({
   const isLoading = user === undefined;
 
   useEffect(() => {
-    if (!isLoading && !user) {
+    if (!isLoading && user === null) {
       router.push("/signin");
+      router.refresh();
     }
   }, [user, isLoading, router]);
 

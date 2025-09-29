@@ -43,13 +43,6 @@ export const AuthForm: React.FC<AuthFormProps> = ({
   });
 
   const router = useRouter();
-  const user = useQuery(api.auth.getCurrentUser);
-
-  React.useEffect(() => {
-    if (user) {
-      router.push(redirectTo);
-    }
-  }, [user, router, redirectTo]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked } = e.target;
@@ -82,7 +75,10 @@ export const AuthForm: React.FC<AuthFormProps> = ({
         }
 
         if (data) {
+          // Use router.push with a slight delay to ensure auth state updates
+          await new Promise(resolve => setTimeout(resolve, 100));
           router.push(redirectTo);
+          router.refresh();
         }
       } else {
         const { data, error } = await authClient.signIn.email({
@@ -96,12 +92,14 @@ export const AuthForm: React.FC<AuthFormProps> = ({
         }
 
         if (data) {
+          // Use router.push with a slight delay to ensure auth state updates
+          await new Promise(resolve => setTimeout(resolve, 100));
           router.push(redirectTo);
+          router.refresh();
         }
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred');
-    } finally {
       setIsLoading(false);
     }
   };

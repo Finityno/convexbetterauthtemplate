@@ -12,7 +12,10 @@ export default function DashboardPage() {
 
   const handleSignOut = async () => {
     await authClient.signOut();
+    // Small delay to ensure auth state clears
+    await new Promise(resolve => setTimeout(resolve, 100));
     router.push("/signin");
+    router.refresh();
   };
 
   return (
