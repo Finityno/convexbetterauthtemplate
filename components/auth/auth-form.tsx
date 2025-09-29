@@ -4,8 +4,6 @@ import React, { useState } from 'react';
 import { Eye, EyeOff, Mail, Lock, User, Loader2, AlertCircle } from 'lucide-react';
 import { authClient } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
-import { useQuery } from "convex/react";
-import { api } from "@/convex/_generated/api";
 
 const GoogleIcon = () => (
     <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 48 48">
@@ -64,39 +62,41 @@ export const AuthForm: React.FC<AuthFormProps> = ({
           throw new Error('Name is required');
         }
 
-        const { data, error } = await authClient.signUp.email({
-          email: formData.email,
-          password: formData.password,
-          name: formData.name.trim(),
-        });
-
-        if (error) {
-          throw new Error(error.message || 'Signup failed');
-        }
-
-        if (data) {
-          // Use router.push with a slight delay to ensure auth state updates
-          await new Promise(resolve => setTimeout(resolve, 100));
-          router.push(redirectTo);
-          router.refresh();
-        }
+        await authClient.signUp.email(
+          {
+            email: formData.email,
+            password: formData.password,
+            name: formData.name.trim(),
+          },
+          {
+            onSuccess: () => {
+              // Navigate on successful signup
+              router.push(redirectTo);
+            },
+            onError: (ctx) => {
+              setError(ctx.error.message || 'Signup failed');
+              setIsLoading(false);
+            }
+          }
+        );
       } else {
-        const { data, error } = await authClient.signIn.email({
-          email: formData.email,
-          password: formData.password,
-          rememberMe: formData.rememberMe,
-        });
-
-        if (error) {
-          throw new Error(error.message || 'Sign in failed');
-        }
-
-        if (data) {
-          // Use router.push with a slight delay to ensure auth state updates
-          await new Promise(resolve => setTimeout(resolve, 100));
-          router.push(redirectTo);
-          router.refresh();
-        }
+        await authClient.signIn.email(
+          {
+            email: formData.email,
+            password: formData.password,
+            rememberMe: formData.rememberMe,
+          },
+          {
+            onSuccess: () => {
+              // Navigate on successful signin
+              router.push(redirectTo);
+            },
+            onError: (ctx) => {
+              setError(ctx.error.message || 'Sign in failed');
+              setIsLoading(false);
+            }
+          }
+        );
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred');
