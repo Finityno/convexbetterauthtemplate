@@ -14,17 +14,22 @@ export const get = query({
 export const getUserTasks = query({
   args: {},
   handler: async (ctx) => {
-    const user = await authComponent.getAuthUser(ctx as any);
-    if (!user) {
+    try {
+      const user = await authComponent.getAuthUser(ctx as any);
+      if (!user) {
+        return [];
+      }
+
+      // For demo, return all tasks but mark which ones belong to user
+      const tasks = await ctx.db.query("tasks").collect();
+      return tasks.map(task => ({
+        ...task,
+        isOwner: task.userId === user.userId,
+      }));
+    } catch {
+      // Return empty array if not authenticated
       return [];
     }
-
-    // For demo, return all tasks but mark which ones belong to user
-    const tasks = await ctx.db.query("tasks").collect();
-    return tasks.map(task => ({
-      ...task,
-      isOwner: task.userId === user.userId,
-    }));
   },
 });
 
@@ -34,12 +39,17 @@ export const add = mutation({
   },
   handler: async (ctx, args) => {
     // Optional: Get current user for authenticated tasks
-    const user = await authComponent.getAuthUser(ctx as any);
+    let user = null;
+    try {
+      user = await authComponent.getAuthUser(ctx as any);
+    } catch {
+      // User not authenticated, continue without user
+    }
 
     const taskId = await ctx.db.insert("tasks", {
       text: args.text,
       isCompleted: false,
-      userId: user?.userId || undefined, // Convert null to undefined
+      userId: user?.userId || undefined,
       createdAt: new Date().toISOString(),
     });
     return taskId;
@@ -57,9 +67,15 @@ export const toggle = mutation({
     }
 
     // Optional: Check if user owns the task
-    const user = await authComponent.getAuthUser(ctx as any);
-    if (task.userId && task.userId !== user?.userId) {
-      throw new Error("Unauthorized");
+    if (task.userId) {
+      try {
+        const user = await authComponent.getAuthUser(ctx as any);
+        if (task.userId !== user?.userId) {
+          throw new Error("Unauthorized");
+        }
+      } catch {
+        throw new Error("Unauthorized");
+      }
     }
 
     await ctx.db.patch(args.id, {
@@ -79,9 +95,15 @@ export const remove = mutation({
     }
 
     // Optional: Check if user owns the task
-    const user = await authComponent.getAuthUser(ctx as any);
-    if (task.userId && task.userId !== user?.userId) {
-      throw new Error("Unauthorized");
+    if (task.userId) {
+      try {
+        const user = await authComponent.getAuthUser(ctx as any);
+        if (task.userId !== user?.userId) {
+          throw new Error("Unauthorized");
+        }
+      } catch {
+        throw new Error("Unauthorized");
+      }
     }
 
     await ctx.db.delete(args.id);
