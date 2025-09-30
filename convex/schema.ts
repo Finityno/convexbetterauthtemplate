@@ -18,6 +18,11 @@ export default defineSchema({
     userId: v.string(), // userId from Better Auth
     userName: v.optional(v.string()), // Cache user name for display
     text: v.string(),
+    // File attachments
+    storageId: v.optional(v.id("_storage")),
+    fileType: v.optional(v.string()), // MIME type
+    fileName: v.optional(v.string()),
+    fileSize: v.optional(v.number()),
   })
     .index("by_channelId", ["channelId"])
     .index("by_userId", ["userId"]),

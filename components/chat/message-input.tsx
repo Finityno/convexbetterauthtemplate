@@ -12,6 +12,8 @@ import {
   PromptInputTextarea,
   PromptInputToolbar,
   PromptInputTools,
+  PromptInputAttachments,
+  PromptInputAttachment,
   type PromptInputMessage,
 } from "@/src/components/ai-elements/prompt-input";
 
@@ -25,6 +27,7 @@ export function MessageInput({ channelId }: MessageInputProps) {
   const submittingRef = useRef(false);
   const currentUser = useQuery(api.auth.getCurrentUser);
 
+  const generateUploadUrl = useMutation(api.messages.generateUploadUrl);
   const sendMessage = useMutation(api.messages.send).withOptimisticUpdate(
     (localStore, args) => {
       const { channelId: msgChannelId, text: msgText } = args;
@@ -45,6 +48,10 @@ export function MessageInput({ channelId }: MessageInputProps) {
           userId: currentUser.userId,
           userName: currentUser.name || currentUser.email || "You",
           text: msgText,
+          storageId: args.storageId,
+          fileType: args.fileType,
+          fileName: args.fileName,
+          fileSize: args.fileSize,
         };
 
         // Add the optimistic message to the end of the list
@@ -74,9 +81,43 @@ export function MessageInput({ channelId }: MessageInputProps) {
     setText("");
 
     try {
+      let storageId: Id<"_storage"> | undefined;
+      let fileType: string | undefined;
+      let fileName: string | undefined;
+      let fileSize: number | undefined;
+
+      // Handle file upload if present
+      if (message.files && message.files.length > 0) {
+        const file = message.files[0]; // Take the first file
+
+        // Generate upload URL
+        const uploadUrl = await generateUploadUrl();
+
+        // Upload the file
+        const result = await fetch(uploadUrl, {
+          method: "POST",
+          headers: { "Content-Type": file.mediaType || "application/octet-stream" },
+          body: file.data,
+        });
+
+        if (!result.ok) {
+          throw new Error("Failed to upload file");
+        }
+
+        const { storageId: uploadedStorageId } = await result.json();
+        storageId = uploadedStorageId;
+        fileType = file.mediaType;
+        fileName = file.filename;
+        fileSize = file.data?.size;
+      }
+
       await sendMessage({
         channelId,
         text: messageText,
+        storageId,
+        fileType,
+        fileName,
+        fileSize,
       });
     } catch (error) {
       console.error("Failed to send message:", error);
@@ -96,7 +137,16 @@ export function MessageInput({ channelId }: MessageInputProps) {
 
   return (
     <div className="p-4 flex-shrink-0">
-      <PromptInput onSubmit={handleSubmit} className="divide-y-0">
+      <PromptInput
+        onSubmit={handleSubmit}
+        className="divide-y-0"
+        accept="image/*"
+        maxFiles={1}
+        maxFileSize={10 * 1024 * 1024} // 10MB
+      >
+        <PromptInputAttachments>
+          {(attachment) => <PromptInputAttachment data={attachment} />}
+        </PromptInputAttachments>
         <PromptInputBody>
           <PromptInputTextarea
             onChange={(e) => setText(e.target.value)}

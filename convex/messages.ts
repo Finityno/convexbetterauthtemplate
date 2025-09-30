@@ -52,13 +52,31 @@ export const getRecent = query({
   },
 });
 
+// Generate an upload URL for file attachments
+export const generateUploadUrl = mutation({
+  args: {},
+  returns: v.string(),
+  handler: async (ctx) => {
+    // Get authenticated user
+    await getAuthenticatedUser(ctx);
+
+    // Generate and return upload URL
+    return await ctx.storage.generateUploadUrl();
+  },
+});
+
 // Send a message to a channel (authenticated)
 export const send = mutation({
   args: {
     channelId: v.id("channels"),
     text: v.string(),
+    // Optional file attachment
+    storageId: v.optional(v.id("_storage")),
+    fileType: v.optional(v.string()),
+    fileName: v.optional(v.string()),
+    fileSize: v.optional(v.number()),
   },
-  handler: async (ctx, { channelId, text }) => {
+  handler: async (ctx, { channelId, text, storageId, fileType, fileName, fileSize }) => {
     // Get authenticated user
     const user = await getAuthenticatedUser(ctx);
 
@@ -80,12 +98,16 @@ export const send = mutation({
     // Get user name from Better Auth user object
     const userName = user.name || user.email || "Unknown User";
 
-    // Insert the message
+    // Insert the message with optional file attachment
     const messageId = await ctx.db.insert("messages", {
       channelId,
       userId: user.userId,
       userName,
       text: text.trim(),
+      storageId,
+      fileType,
+      fileName,
+      fileSize,
     });
 
     return messageId;
@@ -155,5 +177,16 @@ export const remove = mutation({
     await ctx.db.delete(messageId);
 
     return messageId;
+  },
+});
+
+// Get file URL for a storage ID
+export const getFileUrl = query({
+  args: {
+    storageId: v.id("_storage"),
+  },
+  returns: v.union(v.string(), v.null()),
+  handler: async (ctx, { storageId }) => {
+    return await ctx.storage.getUrl(storageId);
   },
 });
