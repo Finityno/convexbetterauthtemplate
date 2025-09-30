@@ -117,7 +117,7 @@ export function MessageList({ channelId }: MessageListProps) {
                     src=""
                     name={message.userName || "Unknown User"}
                   />
-                  <MessageContent>
+                  <MessageContent variant="flat">
                     <div className="flex items-baseline gap-2 mb-1">
                       <span className="font-semibold">
                         {message.userName || "Unknown User"}
@@ -134,28 +134,48 @@ export function MessageList({ channelId }: MessageListProps) {
                     </div>
                     {message.text && (
                       <p className="break-words whitespace-pre-wrap">
-                        {message.text
-                          .split(/(@[a-zA-Z0-9_-]+)/)
-                          .map((part, i) => {
-                            if (part.startsWith("@")) {
-                              const mentionedUserId = part.slice(1);
-                              const isSelfMention =
-                                currentUser?.userId === mentionedUserId;
-                              return (
-                                <span
-                                  key={i}
-                                  className={`font-semibold ${
-                                    isSelfMention
-                                      ? "bg-primary/20 text-primary px-1 rounded"
-                                      : "text-primary"
-                                  }`}
-                                >
-                                  {part}
-                                </span>
+                        {(() => {
+                          const parts: React.ReactNode[] = [];
+                          let lastIndex = 0;
+                          const mentionRegex = /@\[([^\]]+)\]\(([a-zA-Z0-9_-]+)\)/g;
+                          let match;
+
+                          while ((match = mentionRegex.exec(message.text)) !== null) {
+                            // Add text before the mention
+                            if (match.index > lastIndex) {
+                              parts.push(
+                                message.text.substring(lastIndex, match.index)
                               );
                             }
-                            return part;
-                          })}
+
+                            // Add the mention
+                            const userName = match[1];
+                            const userId = match[2];
+                            const isSelfMention = currentUser?.userId === userId;
+
+                            parts.push(
+                              <span
+                                key={match.index}
+                                className={`font-semibold ${
+                                  isSelfMention
+                                    ? "bg-primary/20 text-primary px-1 rounded"
+                                    : "text-primary"
+                                }`}
+                              >
+                                @{userName}
+                              </span>
+                            );
+
+                            lastIndex = match.index + match[0].length;
+                          }
+
+                          // Add remaining text after last mention
+                          if (lastIndex < message.text.length) {
+                            parts.push(message.text.substring(lastIndex));
+                          }
+
+                          return parts;
+                        })()}
                       </p>
                     )}
                   </MessageContent>

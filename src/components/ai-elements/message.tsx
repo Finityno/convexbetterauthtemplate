@@ -11,8 +11,8 @@ export type MessageProps = HTMLAttributes<HTMLDivElement> & {
 export const Message = ({ className, from, ...props }: MessageProps) => (
   <div
     className={cn(
-      "group flex w-full items-end justify-end gap-2 py-4",
-      from === "user" ? "is-user" : "is-assistant flex-row-reverse justify-end",
+      "group flex w-full items-end gap-2 py-4",
+      from === "user" ? "is-user justify-end" : "is-assistant justify-start",
       className,
     )}
     {...props}
@@ -30,8 +30,9 @@ const messageContentVariants = cva(
           "group-[.is-assistant]:bg-secondary group-[.is-assistant]:text-foreground",
         ],
         flat: [
-          "group-[.is-user]:max-w-[80%] group-[.is-user]:bg-secondary group-[.is-user]:px-4 group-[.is-user]:py-3 group-[.is-user]:text-foreground",
-          "group-[.is-assistant]:text-foreground",
+          "max-w-[80%] px-4 py-3",
+          "group-[.is-user]:bg-secondary group-[.is-user]:text-foreground",
+          "group-[.is-assistant]:bg-muted group-[.is-assistant]:text-foreground",
         ],
       },
     },

@@ -1,6 +1,5 @@
 "use client";
 
-import { useMemo } from "react";
 import { Hash, MessageSquare } from "lucide-react";
 import NotificationMenu from "@/components/navbar-components/notification-menu";
 import UserMenu from "@/components/navbar-components/user-menu";
@@ -32,18 +31,6 @@ export default function Navbar({
   user,
   onSignOut,
 }: NavbarProps) {
-  // Memoize presence room ID to prevent unnecessary re-renders
-  const presenceRoomId = useMemo(
-    () => currentChannel?.name || "global",
-    [currentChannel?.name]
-  );
-
-  // Memoize user name to prevent unnecessary re-renders
-  const userName = useMemo(
-    () => user?.name || user?.email.split("@")[0] || "User",
-    [user?.name, user?.email]
-  );
-
   return (
     <header className="border-b bg-background">
       <div className="flex h-14 items-center justify-between gap-4 px-4">
@@ -77,8 +64,8 @@ export default function Navbar({
           {user && (
             <PresenceIndicator
               userId={user.userId}
-              userName={userName}
-              roomId={presenceRoomId}
+              userName={user.name || user.email.split("@")[0]}
+              roomId={currentChannel?.name || "global"}
             />
           )}
           <NotificationMenu />

@@ -94,7 +94,7 @@ export function MessageInput({ channelId }: MessageInputProps) {
       .slice(0, 2);
   };
 
-  const insertMention = (userId: string) => {
+  const insertMention = (userId: string, userName: string) => {
     const textBeforeCursor = text.substring(0, cursorPosition);
     const textAfterCursor = text.substring(cursorPosition);
 
@@ -103,9 +103,10 @@ export function MessageInput({ channelId }: MessageInputProps) {
     if (lastAtIndex === -1) return;
 
     // Replace from @ to cursor with mention
+    // Format: @[userName](userId) - displays as userName but contains userId
     const newText =
       textBeforeCursor.substring(0, lastAtIndex) +
-      `@${userId} ` +
+      `@[${userName}](${userId}) ` +
       textAfterCursor;
 
     setText(newText);
@@ -143,7 +144,8 @@ export function MessageInput({ channelId }: MessageInputProps) {
     }
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    // Only intercept keys when mention dropdown is showing
     if (showMentions && mentionSuggestions.length > 0) {
       if (e.key === "ArrowDown") {
         e.preventDefault();
@@ -162,13 +164,24 @@ export function MessageInput({ channelId }: MessageInputProps) {
       }
       if (e.key === "Enter" && !e.shiftKey) {
         e.preventDefault();
-        insertMention(mentionSuggestions[selectedMentionIndex].userId);
+        const selected = mentionSuggestions[selectedMentionIndex];
+        insertMention(selected.userId, selected.userName);
         return;
       }
       if (e.key === "Escape") {
         setShowMentions(false);
         setMentionQuery("");
         return;
+      }
+    }
+
+    // When mentions are not showing, handle Enter to submit
+    if (!showMentions && e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      // Trigger form submit
+      const form = e.currentTarget.form;
+      if (form) {
+        form.requestSubmit();
       }
     }
   };
@@ -279,7 +292,7 @@ export function MessageInput({ channelId }: MessageInputProps) {
                     ? "bg-accent border-primary"
                     : "hover:bg-accent/50 border-transparent"
                 }`}
-                onClick={() => insertMention(user.userId)}
+                onClick={() => insertMention(user.userId, user.userName)}
                 onMouseEnter={() => setSelectedMentionIndex(index)}
               >
                 <Avatar className="h-8 w-8">

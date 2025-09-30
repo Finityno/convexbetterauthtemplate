@@ -27,32 +27,31 @@ export const heartbeat = mutation({
 export const list = query({
   args: { roomToken: v.string() },
   handler: async (ctx, { roomToken }) => {
-    // Get presence list
+    // Get raw presence list
     const presenceList = await presence.list(ctx, roomToken);
 
-    // Get user info - first try messages, then fall back to looking up user in auth tables
-    const messages = await ctx.db.query("messages").collect();
-    const userMap = new Map();
-    for (const message of messages) {
-      if (!userMap.has(message.userId)) {
-        userMap.set(message.userId, {
-          userName: message.userName || "Unknown User",
-        });
-      }
+    // Return properly typed presence data
+    return presenceList.map((entry) => ({
+      userId: entry.userId,
+      updated: entry.updated,
+      data: entry.data,
+    }));
+  },
+});
+
+export const updateRoomUser = mutation({
+  args: {
+    roomId: v.string(),
+    userId: v.string(),
+    data: v.object({ userName: v.string() })
+  },
+  handler: async (ctx, { roomId, userId, data }) => {
+    // Auth check - ensure user is authenticated
+    const user = await authComponent.getAuthUser(ctx as any);
+    if (!user || user._id !== userId) {
+      throw new Error("Unauthorized");
     }
-
-    // Join presence state with user info
-    const listWithUserInfo = presenceList.map((entry: any) => {
-      const userInfo = userMap.get(entry.userId);
-      return {
-        userId: entry.userId,
-        userName: userInfo?.userName || entry.userId,
-        updated: entry.updated || Date.now(),
-        data: entry.data,
-      };
-    });
-
-    return listWithUserInfo;
+    return await presence.updateRoomUser(ctx, roomId, userId, data);
   },
 });
 

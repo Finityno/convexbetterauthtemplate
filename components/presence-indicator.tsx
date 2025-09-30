@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect } from "react";
 import usePresence from "@convex-dev/presence/react";
+import { useMutation } from "convex/react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,51 +18,63 @@ interface PresenceIndicatorProps {
   roomId?: string;
 }
 
-interface PresenceUser {
-  userId: string;
-  userName: string;
-  updated?: number;
-}
-
 export function PresenceIndicator({
   userId,
   userName,
   roomId = "global",
 }: PresenceIndicatorProps) {
   const presenceState = usePresence(api.presence, roomId, userId);
+  const updateRoomUser = useMutation(api.presence.updateRoomUser);
 
-  // Memoize user list to prevent unnecessary re-renders
-  const { allUsers, visibleUsers, remainingCount, totalOnline } = useMemo(() => {
-    // Create list of all users including current user
-    const otherUsers: PresenceUser[] =
-      presenceState?.filter((user: any) => user.userId !== userId).map((user: any) => ({
-        userId: user.userId,
-        userName: user.userName || "Unknown User",
-        updated: user.updated,
-      })) ?? [];
-
-    const users: (PresenceUser & { isSelf?: boolean })[] = [
-      {
+  // Update presence data with userName when it changes
+  useEffect(() => {
+    if (userName) {
+      updateRoomUser({
+        roomId,
         userId,
-        userName,
-        updated: Date.now(),
-        isSelf: true,
-      },
-      ...otherUsers,
-    ];
+        data: { userName },
+      }).catch((err) => console.error("Failed to update presence:", err));
+    }
+  }, [userName, roomId, userId, updateRoomUser]);
 
-    const total = users.length;
-    const maxVisibleAvatars = 3;
-    const visible = users.slice(0, maxVisibleAvatars);
-    const remaining = Math.max(0, total - maxVisibleAvatars);
+  // Don't render until we have presence data to prevent flashing
+  if (!presenceState) {
+    return (
+      <div className="flex items-center gap-1">
+        <div className="flex items-center -space-x-2">
+          <Avatar className="h-8 w-8 border-2 border-background ring-1 ring-border">
+            <AvatarFallback className="text-xs bg-primary text-primary-foreground">
+              {userName?.slice(0, 2)?.toUpperCase() || "ME"}
+            </AvatarFallback>
+          </Avatar>
+        </div>
+      </div>
+    );
+  }
 
-    return {
-      allUsers: users,
-      visibleUsers: visible,
-      remainingCount: remaining,
-      totalOnline: total,
-    };
-  }, [presenceState, userId, userName]);
+  // Filter out current user and extract other users
+  const otherUsers = presenceState.filter((user: any) => user.userId !== userId);
+
+  // Create combined list with current user first
+  const allUsers = [
+    {
+      userId,
+      userName,
+      updated: Date.now(),
+      isSelf: true,
+    },
+    ...otherUsers.map((user: any) => ({
+      userId: user.userId,
+      userName: user.data?.userName || user.userId,
+      updated: user.updated,
+      isSelf: false,
+    })),
+  ];
+
+  const totalOnline = allUsers.length;
+  const maxVisibleAvatars = 3;
+  const visibleUsers = allUsers.slice(0, maxVisibleAvatars);
+  const remainingCount = Math.max(0, totalOnline - maxVisibleAvatars);
 
   const getInitials = (name: string) => {
     if (!name) return "?";
@@ -83,8 +96,10 @@ export function PresenceIndicator({
     return `${Math.floor(hours / 24)}d ago`;
   };
 
+  // Consider users active if their last heartbeat was within 60 seconds
+  // The presence component sends heartbeats every ~10 seconds
   const isUserActive = (updated?: number) =>
-    updated ? Date.now() - updated < 30000 : false;
+    updated ? Date.now() - updated < 60000 : false;
 
   // Don't render until we have data to prevent flashing
   if (!presenceState) {

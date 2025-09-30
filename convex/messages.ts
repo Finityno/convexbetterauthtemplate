@@ -134,12 +134,13 @@ export const send = mutation({
       throw new Error("Message must be 5000 characters or less");
     }
 
-    // Extract mentions from text (format: @userId)
-    const mentionRegex = /@([a-zA-Z0-9_-]+)/g;
+    // Extract mentions from text (format: @[userName](userId))
+    const mentionRegex = /@\[([^\]]+)\]\(([a-zA-Z0-9_-]+)\)/g;
     const mentions: string[] = [];
     let match;
     while ((match = mentionRegex.exec(text)) !== null) {
-      mentions.push(match[1]);
+      // match[1] is userName, match[2] is userId
+      mentions.push(match[2]); // Store userId for notifications
     }
 
     // Get user name from Better Auth user object
