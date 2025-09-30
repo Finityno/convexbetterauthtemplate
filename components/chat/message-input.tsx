@@ -45,7 +45,7 @@ export function MessageInput({ channelId }: MessageInputProps) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="p-4 border-t border-border">
+    <form onSubmit={handleSubmit} className="p-4 border-t border-border flex-shrink-0">
       <div className="flex gap-2 items-end">
         <div className="flex-1">
           <textarea

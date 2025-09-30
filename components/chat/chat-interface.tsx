@@ -33,7 +33,7 @@ export function ChatInterface() {
   };
 
   return (
-    <div className="flex h-screen bg-background">
+    <div className="flex h-full bg-background">
       {/* Sidebar - Mobile Toggle */}
       {isSidebarOpen && (
         <div className="w-64 flex-shrink-0 lg:block">
@@ -46,9 +46,9 @@ export function ChatInterface() {
       )}
 
       {/* Main Chat Area */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Header */}
-        <div className="h-16 border-b border-border flex items-center px-4 gap-4 bg-background">
+        <div className="h-16 border-b border-border flex items-center px-4 gap-4 bg-background flex-shrink-0">
           <button
             onClick={() => setIsSidebarOpen(!isSidebarOpen)}
             className="p-2 rounded-md hover:bg-muted text-foreground lg:hidden"
