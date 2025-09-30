@@ -54,20 +54,22 @@ export function ChatInterface() {
   };
 
   return (
-    <SidebarProvider defaultOpen>
+    <SidebarProvider defaultOpen className="h-screen">
       <ChannelList
         selectedChannelId={selectedChannelId}
         onChannelSelect={setSelectedChannelId}
         onCreateChannel={() => setIsCreateChannelOpen(true)}
         onChannelDeleted={handleChannelDeleted}
       />
-      <SidebarInset className="flex flex-col h-screen overflow-hidden">
+      <SidebarInset className="flex flex-col overflow-hidden">
         {/* Navbar */}
-        <Navbar
-          currentChannel={selectedChannel || undefined}
-          user={currentUser || undefined}
-          onSignOut={handleSignOut}
-        />
+        <div className="flex-shrink-0">
+          <Navbar
+            currentChannel={selectedChannel || undefined}
+            user={currentUser || undefined}
+            onSignOut={handleSignOut}
+          />
+        </div>
 
         {/* Messages + Input */}
         {selectedChannelId ? (
