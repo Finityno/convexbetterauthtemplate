@@ -275,8 +275,8 @@ export function MessageInput({ channelId }: MessageInputProps) {
       });
     } catch (error) {
       console.error("Failed to send message:", error);
-      // Restore text on error so user can retry
-      setText(messageText);
+      // Restore display text on error so user can retry
+      setDisplayText(message.text || "");
 
       // Show user-friendly error message
       const errorMessage =
@@ -369,7 +369,7 @@ export function MessageInput({ channelId }: MessageInputProps) {
             <PromptInputTextarea
               onChange={handleTextChange}
               onKeyDown={handleKeyDown}
-              value={text}
+              value={displayText}
               placeholder="Type a message... (Use @ to mention someone)"
             />
           </PromptInputBody>
@@ -383,7 +383,7 @@ export function MessageInput({ channelId }: MessageInputProps) {
               </PromptInputActionMenu>
             </PromptInputTools>
             <PromptInputSubmit
-              disabled={!text.trim() || isSubmitting}
+              disabled={!displayText.trim() || isSubmitting}
               status={isSubmitting ? "streaming" : "ready"}
             >
               <ArrowUp className="size-4" />

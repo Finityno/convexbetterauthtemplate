@@ -104,6 +104,7 @@ export function PresenceIndicator({
       updated: Date.now(),
       isSelf: true,
       online: true,
+      lastDisconnected: undefined,
     },
     ...otherUsers.map((user: any) => ({
       userId: user.userId,
@@ -111,6 +112,7 @@ export function PresenceIndicator({
       updated: user.updated,
       isSelf: false,
       online: user.online,
+      lastDisconnected: user.lastDisconnected,
     })),
   ];
 
@@ -133,10 +135,14 @@ export function PresenceIndicator({
     const seconds = Math.floor((Date.now() - timestamp) / 1000);
     if (seconds < 60) return "just now";
     const minutes = Math.floor(seconds / 60);
-    if (minutes < 60) return `${minutes}m ago`;
+    if (minutes === 1) return "for 1 minute";
+    if (minutes < 60) return `for ${minutes} minutes`;
     const hours = Math.floor(minutes / 60);
-    if (hours < 24) return `${hours}h ago`;
-    return `${Math.floor(hours / 24)}d ago`;
+    if (hours === 1) return "for 1 hour";
+    if (hours < 24) return `for ${hours} hours`;
+    const days = Math.floor(hours / 24);
+    if (days === 1) return "for 1 day";
+    return `for ${days} days`;
   };
 
   return (
@@ -236,8 +242,8 @@ export function PresenceIndicator({
                     <p className="text-xs text-muted-foreground">
                       {isActive
                         ? "Active now"
-                        : user.updated
-                          ? getTimeAgo(user.updated)
+                        : user.lastDisconnected
+                          ? `Away ${getTimeAgo(user.lastDisconnected)}`
                           : "Offline"}
                     </p>
                   </div>

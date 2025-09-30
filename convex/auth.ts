@@ -46,7 +46,7 @@ export const createAuth = (
 // Helper function to get authenticated user in queries and mutations
 export async function getAuthenticatedUser(
   ctx: QueryCtx | MutationCtx,
-): Promise<{ userId: string; email: string; name: string | null }> {
+): Promise<{ userId: string; email: string; name: string | null; username: string | null }> {
   const user = await authComponent.getAuthUser(ctx as any);
   if (!user || !user._id) {
     throw new Error("Unauthorized: Must be logged in");
@@ -55,6 +55,7 @@ export async function getAuthenticatedUser(
     userId: user._id, // Better Auth Convex component uses _id as the user ID
     email: user.email || "",
     name: user.name || null,
+    username: (user as any).username || null,
   };
 }
 
