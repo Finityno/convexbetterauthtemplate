@@ -1,5 +1,5 @@
-import { query, mutation, internalMutation } from "./_generated/server";
 import { v } from "convex/values";
+import { internalMutation, mutation, query } from "./_generated/server";
 import { getAuthenticatedUser } from "./auth";
 
 // Get all notifications for the current user
@@ -27,7 +27,7 @@ export const unreadCount = query({
     const unreadNotifications = await ctx.db
       .query("notifications")
       .withIndex("by_userId_read", (q) =>
-        q.eq("userId", user.userId).eq("read", false)
+        q.eq("userId", user.userId).eq("read", false),
       )
       .collect();
 
@@ -63,14 +63,14 @@ export const markAllAsRead = mutation({
     const unreadNotifications = await ctx.db
       .query("notifications")
       .withIndex("by_userId_read", (q) =>
-        q.eq("userId", user.userId).eq("read", false)
+        q.eq("userId", user.userId).eq("read", false),
       )
       .collect();
 
     await Promise.all(
       unreadNotifications.map((notification) =>
-        ctx.db.patch(notification._id, { read: true })
-      )
+        ctx.db.patch(notification._id, { read: true }),
+      ),
     );
   },
 });

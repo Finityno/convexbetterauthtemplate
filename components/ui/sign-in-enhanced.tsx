@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import type React from "react";
 import { AuthForm } from "@/components/auth/auth-form";
 
 export interface Testimonial {

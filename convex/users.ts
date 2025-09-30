@@ -1,5 +1,5 @@
-import { query } from "./_generated/server";
 import { v } from "convex/values";
+import { query } from "./_generated/server";
 
 // Get all users who have sent messages in a channel (for @mention autocomplete)
 export const listInChannel = query({

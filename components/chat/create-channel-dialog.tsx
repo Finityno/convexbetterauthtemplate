@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
 import { useMutation } from "convex/react";
-import { api } from "@/convex/_generated/api";
 import { X } from "lucide-react";
+import { useState } from "react";
+import { api } from "@/convex/_generated/api";
 
 interface CreateChannelDialogProps {
   isOpen: boolean;
@@ -42,7 +42,9 @@ export function CreateChannelDialog({
       onClose();
     } catch (error) {
       console.error("Failed to create channel:", error);
-      alert(error instanceof Error ? error.message : "Failed to create channel");
+      alert(
+        error instanceof Error ? error.message : "Failed to create channel",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -51,10 +53,7 @@ export function CreateChannelDialog({
   return (
     <>
       {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-black/50 z-40"
-        onClick={onClose}
-      />
+      <div className="fixed inset-0 bg-black/50 z-40" onClick={onClose} />
 
       {/* Dialog */}
       <div className="fixed inset-0 flex items-center justify-center z-50 p-4">

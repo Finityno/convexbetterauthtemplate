@@ -1,8 +1,8 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { useQuery } from "convex/react";
+import { ArrowLeft } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { api } from "@/convex/_generated/api";
 
 export default function ProfilePage() {

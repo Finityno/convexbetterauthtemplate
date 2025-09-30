@@ -1,29 +1,29 @@
 "use client";
 
+import { useMutation, useQuery } from "convex/react";
+import { Hash, Loader2, MoreHorizontal, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { useQuery, useMutation } from "convex/react";
-import { api } from "@/convex/_generated/api";
-import { Hash, Plus, Loader2, MoreHorizontal, Trash2 } from "lucide-react";
-import type { Id } from "@/convex/_generated/dataModel";
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarMenuAction,
-  SidebarHeader,
-  SidebarRail,
-} from "@/components/ui/sidebar";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuAction,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarRail,
+} from "@/components/ui/sidebar";
+import { api } from "@/convex/_generated/api";
+import type { Id } from "@/convex/_generated/dataModel";
 
 interface ChannelListProps {
   selectedChannelId?: Id<"channels">;
@@ -41,12 +41,15 @@ export function ChannelList({
   const channels = useQuery(api.channels.list);
   const currentUser = useQuery(api.auth.getCurrentUser);
   const deleteChannel = useMutation(api.channels.remove);
-  const [deletingChannelId, setDeletingChannelId] = useState<
-    Id<"channels"> | null
-  >(null);
+  const [deletingChannelId, setDeletingChannelId] =
+    useState<Id<"channels"> | null>(null);
 
   const handleDeleteChannel = async (channelId: Id<"channels">) => {
-    if (!confirm("Are you sure you want to delete this channel? This will also delete all messages in the channel.")) {
+    if (
+      !confirm(
+        "Are you sure you want to delete this channel? This will also delete all messages in the channel.",
+      )
+    ) {
       return;
     }
 
@@ -55,7 +58,9 @@ export function ChannelList({
       await deleteChannel({ channelId });
       onChannelDeleted(channelId);
     } catch (error) {
-      alert(error instanceof Error ? error.message : "Failed to delete channel");
+      alert(
+        error instanceof Error ? error.message : "Failed to delete channel",
+      );
     } finally {
       setDeletingChannelId(null);
     }
@@ -66,7 +71,10 @@ export function ChannelList({
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" className="data-[state=open]:bg-sidebar-accent">
+            <SidebarMenuButton
+              size="lg"
+              className="data-[state=open]:bg-sidebar-accent"
+            >
               <div className="flex items-center gap-2 w-full">
                 <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
                   <Hash className="size-4" />

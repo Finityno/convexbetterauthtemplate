@@ -1,8 +1,8 @@
 "use client";
 
 import { useQuery } from "convex/react";
+import { File, Loader2, MessageSquare } from "lucide-react";
 import { api } from "@/convex/_generated/api";
-import { Loader2, File, MessageSquare } from "lucide-react";
 import type { Id } from "@/convex/_generated/dataModel";
 import {
   Conversation,
@@ -12,8 +12,8 @@ import {
 } from "@/src/components/ai-elements/conversation";
 import {
   Message,
-  MessageContent,
   MessageAvatar,
+  MessageContent,
 } from "@/src/components/ai-elements/message";
 
 interface MessageListProps {
@@ -123,34 +123,39 @@ export function MessageList({ channelId }: MessageListProps) {
                         {message.userName || "Unknown User"}
                       </span>
                       <span className="text-xs opacity-70">
-                        {new Date(message._creationTime).toLocaleTimeString([], {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
+                        {new Date(message._creationTime).toLocaleTimeString(
+                          [],
+                          {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          },
+                        )}
                       </span>
                     </div>
                     {message.text && (
                       <p className="break-words whitespace-pre-wrap">
-                        {message.text.split(/(@[a-zA-Z0-9_-]+)/).map((part, i) => {
-                          if (part.startsWith("@")) {
-                            const mentionedUserId = part.slice(1);
-                            const isSelfMention =
-                              currentUser?.userId === mentionedUserId;
-                            return (
-                              <span
-                                key={i}
-                                className={`font-semibold ${
-                                  isSelfMention
-                                    ? "bg-primary/20 text-primary px-1 rounded"
-                                    : "text-primary"
-                                }`}
-                              >
-                                {part}
-                              </span>
-                            );
-                          }
-                          return part;
-                        })}
+                        {message.text
+                          .split(/(@[a-zA-Z0-9_-]+)/)
+                          .map((part, i) => {
+                            if (part.startsWith("@")) {
+                              const mentionedUserId = part.slice(1);
+                              const isSelfMention =
+                                currentUser?.userId === mentionedUserId;
+                              return (
+                                <span
+                                  key={i}
+                                  className={`font-semibold ${
+                                    isSelfMention
+                                      ? "bg-primary/20 text-primary px-1 rounded"
+                                      : "text-primary"
+                                  }`}
+                                >
+                                  {part}
+                                </span>
+                              );
+                            }
+                            return part;
+                          })}
                       </p>
                     )}
                   </MessageContent>
@@ -158,7 +163,9 @@ export function MessageList({ channelId }: MessageListProps) {
 
                 {/* Display attachment below the message */}
                 {message.storageId && (
-                  <div className={`flex ${isCurrentUser ? "justify-end" : "justify-start"} px-12`}>
+                  <div
+                    className={`flex ${isCurrentUser ? "justify-end" : "justify-start"} px-12`}
+                  >
                     <MessageAttachment
                       storageId={message.storageId}
                       fileType={message.fileType}

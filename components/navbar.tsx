@@ -4,14 +4,14 @@ import { Hash, MessageSquare } from "lucide-react";
 import NotificationMenu from "@/components/navbar-components/notification-menu";
 import UserMenu from "@/components/navbar-components/user-menu";
 import { PresenceIndicator } from "@/components/presence-indicator";
-import { SidebarTrigger } from "@/components/ui/sidebar";
 import {
   Breadcrumb,
-  BreadcrumbList,
   BreadcrumbItem,
+  BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { SidebarTrigger } from "@/components/ui/sidebar";
 
 interface NavbarProps {
   currentChannel?: {
@@ -26,7 +26,11 @@ interface NavbarProps {
   onSignOut: () => void;
 }
 
-export default function Navbar({ currentChannel, user, onSignOut }: NavbarProps) {
+export default function Navbar({
+  currentChannel,
+  user,
+  onSignOut,
+}: NavbarProps) {
   return (
     <header className="border-b bg-background">
       <div className="flex h-14 items-center justify-between gap-4 px-4">

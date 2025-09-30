@@ -1,14 +1,14 @@
 "use client";
 
-import { api } from "@/convex/_generated/api";
 import usePresence from "@convex-dev/presence/react";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
+import { api } from "@/convex/_generated/api";
 
 interface PresenceIndicatorProps {
   userId: string;
@@ -69,7 +69,8 @@ export function PresenceIndicator({
             {visibleUsers.map((user) => {
               const userData = user.data as { name?: string };
               const displayName = userData?.name || user.user;
-              const isActive = (user as any).isSelf || isUserActive(user.updated);
+              const isActive =
+                (user as any).isSelf || isUserActive(user.updated);
 
               return (
                 <div key={user.user} className="relative">

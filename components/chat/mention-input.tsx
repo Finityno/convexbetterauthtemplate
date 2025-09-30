@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
 import { useQuery } from "convex/react";
+import { useEffect, useRef, useState } from "react";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 interface MentionInputProps {
   channelId: Id<"channels">;
@@ -30,7 +30,10 @@ export function MentionInput({
   className,
 }: MentionInputProps) {
   const [showSuggestions, setShowSuggestions] = useState(false);
-  const [suggestionPosition, setSuggestionPosition] = useState({ top: 0, left: 0 });
+  const [suggestionPosition, setSuggestionPosition] = useState({
+    top: 0,
+    left: 0,
+  });
   const [mentionQuery, setMentionQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -41,7 +44,7 @@ export function MentionInput({
   // Filter users based on mention query
   const filteredUsers = mentionQuery
     ? allUsers.filter((user) =>
-        user.userName.toLowerCase().includes(mentionQuery.toLowerCase())
+        user.userName.toLowerCase().includes(mentionQuery.toLowerCase()),
       )
     : allUsers;
 
@@ -101,7 +104,9 @@ export function MentionInput({
       }
       if (e.key === "ArrowUp") {
         e.preventDefault();
-        setSelectedIndex((prev) => (prev - 1 + suggestions.length) % suggestions.length);
+        setSelectedIndex(
+          (prev) => (prev - 1 + suggestions.length) % suggestions.length,
+        );
         return;
       }
       if (e.key === "Enter" && !e.shiftKey) {
@@ -180,9 +185,7 @@ export function MentionInput({
             <button
               key={user.userId}
               className={`w-full flex items-center gap-3 p-2 text-left transition-colors ${
-                index === selectedIndex
-                  ? "bg-accent"
-                  : "hover:bg-accent/50"
+                index === selectedIndex ? "bg-accent" : "hover:bg-accent/50"
               }`}
               onClick={() => insertMention(user)}
               onMouseEnter={() => setSelectedIndex(index)}

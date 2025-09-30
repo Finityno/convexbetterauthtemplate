@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useRef } from "react";
 import { useMutation, useQuery } from "convex/react";
+import { ArrowUp } from "lucide-react";
+import { useRef, useState } from "react";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { ArrowUp } from "lucide-react";
 import {
   PromptInput,
   PromptInputActionAddAttachments,
@@ -14,13 +15,12 @@ import {
   PromptInputAttachment,
   PromptInputAttachments,
   PromptInputBody,
+  type PromptInputMessage,
   PromptInputSubmit,
+  PromptInputTextarea,
   PromptInputToolbar,
   PromptInputTools,
-  PromptInputTextarea,
-  type PromptInputMessage,
 } from "@/src/components/ai-elements/prompt-input";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 interface MessageInputProps {
   channelId: Id<"channels">;
@@ -41,9 +41,11 @@ export function MessageInput({ channelId }: MessageInputProps) {
 
   // Filter users based on mention query
   const mentionSuggestions = mentionQuery
-    ? allUsers.filter((user) =>
-        user.userName.toLowerCase().includes(mentionQuery.toLowerCase())
-      ).slice(0, 5)
+    ? allUsers
+        .filter((user) =>
+          user.userName.toLowerCase().includes(mentionQuery.toLowerCase()),
+        )
+        .slice(0, 5)
     : allUsers.slice(0, 5);
 
   const generateUploadUrl = useMutation(api.messages.generateUploadUrl);
@@ -77,10 +79,10 @@ export function MessageInput({ channelId }: MessageInputProps) {
         localStore.setQuery(
           api.messages.getRecent,
           { channelId: msgChannelId, limit: 50 },
-          [...existingMessages, optimisticMessage]
+          [...existingMessages, optimisticMessage],
         );
       }
-    }
+    },
   );
 
   const getInitials = (name: string) => {
@@ -145,13 +147,16 @@ export function MessageInput({ channelId }: MessageInputProps) {
     if (showMentions && mentionSuggestions.length > 0) {
       if (e.key === "ArrowDown") {
         e.preventDefault();
-        setSelectedMentionIndex((prev) => (prev + 1) % mentionSuggestions.length);
+        setSelectedMentionIndex(
+          (prev) => (prev + 1) % mentionSuggestions.length,
+        );
         return;
       }
       if (e.key === "ArrowUp") {
         e.preventDefault();
         setSelectedMentionIndex(
-          (prev) => (prev - 1 + mentionSuggestions.length) % mentionSuggestions.length
+          (prev) =>
+            (prev - 1 + mentionSuggestions.length) % mentionSuggestions.length,
         );
         return;
       }
@@ -243,7 +248,8 @@ export function MessageInput({ channelId }: MessageInputProps) {
       setText(messageText);
 
       // Show user-friendly error message
-      const errorMessage = error instanceof Error ? error.message : "Failed to send message";
+      const errorMessage =
+        error instanceof Error ? error.message : "Failed to send message";
       if (errorMessage !== "Message cannot be empty") {
         alert(errorMessage);
       }
@@ -282,27 +288,35 @@ export function MessageInput({ channelId }: MessageInputProps) {
                   </AvatarFallback>
                 </Avatar>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium truncate">{user.userName}</p>
+                  <p className="text-sm font-medium truncate">
+                    {user.userName}
+                  </p>
                   <p className="text-xs text-muted-foreground truncate">
                     @{user.userId}
                   </p>
                 </div>
                 {index === selectedMentionIndex && (
-                  <div className="text-xs text-muted-foreground">
-                    ↵
-                  </div>
+                  <div className="text-xs text-muted-foreground">↵</div>
                 )}
               </button>
             ))}
           </div>
           <div className="px-3 py-2 border-t bg-muted/30">
             <p className="text-xs text-muted-foreground">
-              <kbd className="px-1.5 py-0.5 bg-background border rounded text-xs">↑</kbd>{" "}
-              <kbd className="px-1.5 py-0.5 bg-background border rounded text-xs">↓</kbd>{" "}
+              <kbd className="px-1.5 py-0.5 bg-background border rounded text-xs">
+                ↑
+              </kbd>{" "}
+              <kbd className="px-1.5 py-0.5 bg-background border rounded text-xs">
+                ↓
+              </kbd>{" "}
               to navigate •{" "}
-              <kbd className="px-1.5 py-0.5 bg-background border rounded text-xs">↵</kbd>{" "}
+              <kbd className="px-1.5 py-0.5 bg-background border rounded text-xs">
+                ↵
+              </kbd>{" "}
               to select •{" "}
-              <kbd className="px-1.5 py-0.5 bg-background border rounded text-xs">esc</kbd>{" "}
+              <kbd className="px-1.5 py-0.5 bg-background border rounded text-xs">
+                esc
+              </kbd>{" "}
               to cancel
             </p>
           </div>
@@ -310,7 +324,6 @@ export function MessageInput({ channelId }: MessageInputProps) {
       )}
 
       <div className="p-4">
-
         <PromptInput
           onSubmit={handleSubmit}
           className="divide-y-0 relative"

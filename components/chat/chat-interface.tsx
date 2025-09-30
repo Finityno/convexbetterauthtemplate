@@ -1,20 +1,17 @@
 "use client";
 
-import { useState } from "react";
 import { useQuery } from "convex/react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import Navbar from "@/components/navbar";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { ChannelList } from "./channel-list";
-import { MessageList } from "./message-list";
-import { MessageInput } from "./message-input";
-import { CreateChannelDialog } from "./create-channel-dialog";
-import Navbar from "@/components/navbar";
-import {
-  SidebarProvider,
-  SidebarInset,
-} from "@/components/ui/sidebar";
 import { authClient } from "@/lib/auth-client";
-import { useRouter } from "next/navigation";
+import { ChannelList } from "./channel-list";
+import { CreateChannelDialog } from "./create-channel-dialog";
+import { MessageInput } from "./message-input";
+import { MessageList } from "./message-list";
 
 export function ChatInterface() {
   const [selectedChannelId, setSelectedChannelId] = useState<
@@ -26,7 +23,7 @@ export function ChatInterface() {
   const channels = useQuery(api.channels.list);
   const selectedChannel = useQuery(
     api.channels.get,
-    selectedChannelId ? { channelId: selectedChannelId } : "skip"
+    selectedChannelId ? { channelId: selectedChannelId } : "skip",
   );
   const currentUser = useQuery(api.auth.getCurrentUser);
 

@@ -1,7 +1,6 @@
 "use client";
 
-import { useQuery, useMutation } from "convex/react";
-import { api } from "@/convex/_generated/api";
+import { useMutation, useQuery } from "convex/react";
 import { BellIcon, Hash } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,6 +8,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 
 function Dot({ className }: { className?: string }) {
@@ -37,7 +37,9 @@ export default function NotificationMenu() {
     await markAllAsRead();
   };
 
-  const handleNotificationClick = async (notificationId: Id<"notifications">) => {
+  const handleNotificationClick = async (
+    notificationId: Id<"notifications">,
+  ) => {
     await markAsRead({ notificationId });
   };
 

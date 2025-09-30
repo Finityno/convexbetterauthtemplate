@@ -1,8 +1,8 @@
-import { query, mutation } from "./_generated/server";
-import { v } from "convex/values";
-import { getAuthenticatedUser } from "./auth";
 import { paginationOptsValidator } from "convex/server";
+import { v } from "convex/values";
 import { internal } from "./_generated/api";
+import { mutation, query } from "./_generated/server";
+import { getAuthenticatedUser } from "./auth";
 
 // Get messages for a channel with pagination
 export const list = query({
@@ -112,7 +112,10 @@ export const send = mutation({
     fileSize: v.optional(v.number()),
   },
   returns: v.id("messages"),
-  handler: async (ctx, { channelId, text, storageId, fileType, fileName, fileSize }) => {
+  handler: async (
+    ctx,
+    { channelId, text, storageId, fileType, fileName, fileSize },
+  ) => {
     // Get authenticated user
     const user = await getAuthenticatedUser(ctx);
 

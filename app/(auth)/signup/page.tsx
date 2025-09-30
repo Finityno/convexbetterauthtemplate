@@ -1,9 +1,9 @@
 "use client";
 
-import { SignInPageEnhanced } from "@/components/ui/sign-in-enhanced";
-import { useSearchParams, useRouter } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
 import { useConvexAuth } from "convex/react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { SignInPageEnhanced } from "@/components/ui/sign-in-enhanced";
 
 function SignUpContent() {
   const searchParams = useSearchParams();
@@ -41,7 +41,13 @@ function SignUpContent() {
 
 export default function SignUpPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center">Loading...</div>}>
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center">
+          Loading...
+        </div>
+      }
+    >
       <SignUpContent />
     </Suspense>
   );

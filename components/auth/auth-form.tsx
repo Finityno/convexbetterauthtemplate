@@ -1,17 +1,18 @@
 "use client";
 
-import React, { useState } from "react";
 import {
+  AlertCircle,
   Eye,
   EyeOff,
-  Mail,
-  Lock,
-  User,
   Loader2,
-  AlertCircle,
+  Lock,
+  Mail,
+  User,
 } from "lucide-react";
-import { authClient } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
+import type React from "react";
+import { useState } from "react";
+import { authClient } from "@/lib/auth-client";
 
 const GoogleIcon = () => (
   <svg

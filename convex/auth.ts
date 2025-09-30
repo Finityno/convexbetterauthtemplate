@@ -1,10 +1,10 @@
 import { createClient, type GenericCtx } from "@convex-dev/better-auth";
 import { convex } from "@convex-dev/better-auth/plugins";
-import { components } from "./_generated/api";
-import { type DataModel } from "./_generated/dataModel";
-import { query, QueryCtx, MutationCtx } from "./_generated/server";
 import { betterAuth } from "better-auth";
 import { v } from "convex/values";
+import { components } from "./_generated/api";
+import type { DataModel } from "./_generated/dataModel";
+import { type MutationCtx, type QueryCtx, query } from "./_generated/server";
 
 const siteUrl = process.env.SITE_URL || "http://localhost:3001";
 
