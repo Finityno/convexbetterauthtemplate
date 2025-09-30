@@ -40,7 +40,7 @@ const messageContentVariants = cva(
       },
     },
     defaultVariants: {
-      variant: "contained",
+      variant: "flat",
     },
   }
 );

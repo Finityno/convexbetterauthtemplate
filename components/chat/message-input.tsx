@@ -4,39 +4,25 @@ import { useState, useRef } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { ArrowUp, Paperclip } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ArrowUp } from "lucide-react";
 import {
   PromptInput,
+  PromptInputActionAddAttachments,
+  PromptInputActionMenu,
+  PromptInputActionMenuContent,
+  PromptInputActionMenuTrigger,
+  PromptInputAttachment,
+  PromptInputAttachments,
   PromptInputBody,
   PromptInputSubmit,
   PromptInputTextarea,
   PromptInputToolbar,
   PromptInputTools,
-  PromptInputAttachments,
-  PromptInputAttachment,
-  usePromptInputAttachments,
   type PromptInputMessage,
 } from "@/src/components/ai-elements/prompt-input";
 
 interface MessageInputProps {
   channelId: Id<"channels">;
-}
-
-function AttachmentButton() {
-  const attachments = usePromptInputAttachments();
-
-  return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon"
-      onClick={() => attachments.openFileDialog()}
-      className="h-9 w-9"
-    >
-      <Paperclip className="h-4 w-4" />
-    </Button>
-  );
 }
 
 export function MessageInput({ channelId }: MessageInputProps) {
@@ -169,15 +155,15 @@ export function MessageInput({ channelId }: MessageInputProps) {
     <div className="p-4 flex-shrink-0">
       <PromptInput
         onSubmit={handleSubmit}
-        className="divide-y-0"
+        className="divide-y-0 relative"
         accept="image/*"
         maxFiles={1}
         maxFileSize={10 * 1024 * 1024} // 10MB
       >
-        <PromptInputAttachments>
-          {(attachment) => <PromptInputAttachment data={attachment} />}
-        </PromptInputAttachments>
         <PromptInputBody>
+          <PromptInputAttachments>
+            {(attachment) => <PromptInputAttachment data={attachment} />}
+          </PromptInputAttachments>
           <PromptInputTextarea
             onChange={(e) => setText(e.target.value)}
             value={text}
@@ -186,7 +172,12 @@ export function MessageInput({ channelId }: MessageInputProps) {
         </PromptInputBody>
         <PromptInputToolbar>
           <PromptInputTools>
-            <AttachmentButton />
+            <PromptInputActionMenu>
+              <PromptInputActionMenuTrigger />
+              <PromptInputActionMenuContent>
+                <PromptInputActionAddAttachments />
+              </PromptInputActionMenuContent>
+            </PromptInputActionMenu>
           </PromptInputTools>
           <PromptInputSubmit
             disabled={!text.trim() || isSubmitting}
