@@ -33,7 +33,7 @@ function MessageAttachment({
 
   if (!fileUrl) {
     return (
-      <div className="mt-2 p-2 border rounded-lg bg-muted flex items-center gap-2">
+      <div className="p-2 border rounded-lg bg-muted flex items-center gap-2 max-w-xs">
         <Loader2 className="h-4 w-4 animate-spin" />
         <span className="text-sm text-muted-foreground">
           Loading attachment...
@@ -47,16 +47,16 @@ function MessageAttachment({
 
   if (isImage) {
     return (
-      <div className="mt-2">
+      <div className="flex flex-col gap-1">
         <a href={fileUrl} target="_blank" rel="noopener noreferrer">
           <img
             src={fileUrl}
             alt={fileName || "Image attachment"}
-            className="max-w-md max-h-96 rounded-lg border object-cover cursor-pointer hover:opacity-90 transition-opacity"
+            className="max-w-md max-h-96 rounded-lg border object-cover cursor-pointer hover:opacity-90 transition-opacity shadow-sm"
           />
         </a>
         {fileName && (
-          <p className="mt-1 text-xs text-muted-foreground">{fileName}</p>
+          <p className="text-xs text-muted-foreground px-1">{fileName}</p>
         )}
       </div>
     );
@@ -64,7 +64,7 @@ function MessageAttachment({
 
   // For non-image files, show a download link
   return (
-    <div className="mt-2 p-3 border rounded-lg bg-muted flex items-center gap-3 hover:bg-muted/80 transition-colors">
+    <div className="p-3 border rounded-lg bg-muted flex items-center gap-3 hover:bg-muted/80 transition-colors max-w-xs">
       <File className="h-5 w-5 text-muted-foreground" />
       <div className="flex-1 min-w-0">
         <a
@@ -111,40 +111,43 @@ export function MessageList({ channelId }: MessageListProps) {
           messages.map((message) => {
             const isCurrentUser = currentUser?.userId === message.userId;
             return (
-              <Message
-                from={isCurrentUser ? "user" : "assistant"}
-                key={message._id}
-              >
-                <MessageAvatar
-                  src=""
-                  name={message.userName || "Unknown User"}
-                />
-                <MessageContent>
-                  <div className="flex items-baseline gap-2 mb-1">
-                    <span className="font-semibold">
-                      {message.userName || "Unknown User"}
-                    </span>
-                    <span className="text-xs opacity-70">
-                      {new Date(message._creationTime).toLocaleTimeString([], {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </span>
-                  </div>
-                  <p className="break-words whitespace-pre-wrap">
-                    {message.text}
-                  </p>
+              <div key={message._id} className="flex flex-col gap-2">
+                <Message from={isCurrentUser ? "user" : "assistant"}>
+                  <MessageAvatar
+                    src=""
+                    name={message.userName || "Unknown User"}
+                  />
+                  <MessageContent>
+                    <div className="flex items-baseline gap-2 mb-1">
+                      <span className="font-semibold">
+                        {message.userName || "Unknown User"}
+                      </span>
+                      <span className="text-xs opacity-70">
+                        {new Date(message._creationTime).toLocaleTimeString([], {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </span>
+                    </div>
+                    {message.text && (
+                      <p className="break-words whitespace-pre-wrap">
+                        {message.text}
+                      </p>
+                    )}
+                  </MessageContent>
+                </Message>
 
-                  {/* Display attachment if present */}
-                  {message.storageId && (
+                {/* Display attachment below the message */}
+                {message.storageId && (
+                  <div className={`flex ${isCurrentUser ? "justify-end" : "justify-start"} px-12`}>
                     <MessageAttachment
                       storageId={message.storageId}
                       fileType={message.fileType}
                       fileName={message.fileName}
                     />
-                  )}
-                </MessageContent>
-              </Message>
+                  </div>
+                )}
+              </div>
             );
           })
         )}
