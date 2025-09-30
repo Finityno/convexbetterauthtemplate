@@ -2,7 +2,6 @@
 
 import { api } from "@/convex/_generated/api";
 import usePresence from "@convex-dev/presence/react";
-import { Users } from "lucide-react";
 import {
   Popover,
   PopoverContent,
@@ -26,9 +25,21 @@ export function PresenceIndicator({
     name: userName,
   });
 
-  // Filter out current user from the list
-  const otherUsers = presenceState?.filter((user) => user.user !== userId) ?? [];
-  const totalOnline = otherUsers.length + 1; // +1 for current user
+  // All users including current user
+  const allUsers = [
+    {
+      user: userId,
+      data: { name: userName },
+      updated: Date.now(),
+      isSelf: true,
+    },
+    ...(presenceState?.filter((user) => user.user !== userId) ?? []),
+  ];
+
+  const totalOnline = allUsers.length;
+  const maxVisibleAvatars = 3;
+  const visibleUsers = allUsers.slice(0, maxVisibleAvatars);
+  const remainingCount = Math.max(0, totalOnline - maxVisibleAvatars);
 
   const getInitials = (name: string) => {
     return name
@@ -49,25 +60,59 @@ export function PresenceIndicator({
     return `${Math.floor(hours / 24)}d ago`;
   };
 
+  const isUserActive = (updated: number) => Date.now() - updated < 30000;
+
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="gap-2 text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <div className="relative">
-            <Users className="h-4 w-4" />
-            {totalOnline > 0 && (
-              <div className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-green-500 border border-background" />
-            )}
+        <div className="flex items-center gap-1 cursor-pointer">
+          {/* Avatar Stack */}
+          <div className="flex items-center -space-x-2">
+            {visibleUsers.map((user) => {
+              const userData = user.data as { name?: string };
+              const displayName = userData?.name || user.user;
+              const isActive = (user as any).isSelf || isUserActive(user.updated);
+
+              return (
+                <div key={user.user} className="relative">
+                  <Avatar className="h-8 w-8 border-2 border-background ring-1 ring-border">
+                    <AvatarFallback
+                      className={`text-xs ${
+                        (user as any).isSelf
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-muted"
+                      }`}
+                    >
+                      {getInitials(displayName)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <span
+                    className={`absolute -end-0.5 -bottom-0.5 size-3 rounded-full border-2 border-background ${
+                      isActive ? "bg-emerald-500" : "bg-muted-foreground"
+                    }`}
+                  >
+                    <span className="sr-only">
+                      {isActive ? "Online" : "Offline"}
+                    </span>
+                  </span>
+                </div>
+              );
+            })}
           </div>
-          <span className="text-sm font-medium hidden sm:inline">
-            {totalOnline}
-          </span>
-        </Button>
+
+          {/* Remaining Count Button */}
+          {remainingCount > 0 && (
+            <Button
+              variant="secondary"
+              size="icon"
+              className="h-8 w-8 rounded-full text-xs font-medium bg-secondary text-muted-foreground hover:bg-secondary hover:text-foreground ring-1 ring-border"
+            >
+              +{remainingCount}
+            </Button>
+          )}
+        </div>
       </PopoverTrigger>
+
       <PopoverContent className="w-72" align="end">
         <div className="space-y-3">
           <div className="flex items-center justify-between">
@@ -78,50 +123,41 @@ export function PresenceIndicator({
           </div>
 
           <div className="space-y-2 max-h-80 overflow-y-auto">
-            {/* Current user */}
-            <div className="flex items-center gap-3 p-2 rounded-md bg-muted/50">
-              <div className="relative">
-                <Avatar className="h-8 w-8">
-                  <AvatarFallback className="text-xs bg-primary text-primary-foreground">
-                    {getInitials(userName)}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-green-500 border-2 border-background" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium truncate">
-                  {userName} (You)
-                </p>
-                <p className="text-xs text-muted-foreground">Active now</p>
-              </div>
-            </div>
-
-            {/* Other users */}
-            {otherUsers.map((user) => {
+            {allUsers.map((user) => {
               const userData = user.data as { name?: string };
               const displayName = userData?.name || user.user;
-              const isActive = Date.now() - user.updated < 30000; // Active if updated within 30s
+              const isSelf = (user as any).isSelf;
+              const isActive = isSelf || isUserActive(user.updated);
 
               return (
                 <div
                   key={user.user}
-                  className="flex items-center gap-3 p-2 rounded-md hover:bg-muted/50 transition-colors"
+                  className={`flex items-center gap-3 p-2 rounded-md hover:bg-muted/50 transition-colors ${
+                    isSelf ? "bg-muted/50" : ""
+                  }`}
                 >
                   <div className="relative">
                     <Avatar className="h-8 w-8">
-                      <AvatarFallback className="text-xs">
+                      <AvatarFallback
+                        className={`text-xs ${
+                          isSelf
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-muted"
+                        }`}
+                      >
                         {getInitials(displayName)}
                       </AvatarFallback>
                     </Avatar>
-                    <div
-                      className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-background ${
-                        isActive ? "bg-green-500" : "bg-gray-400"
+                    <span
+                      className={`absolute -end-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-background ${
+                        isActive ? "bg-emerald-500" : "bg-muted-foreground"
                       }`}
                     />
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium truncate">
                       {displayName}
+                      {isSelf && " (You)"}
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {isActive ? "Active now" : getTimeAgo(user.updated)}
@@ -131,7 +167,7 @@ export function PresenceIndicator({
               );
             })}
 
-            {otherUsers.length === 0 && (
+            {allUsers.length === 1 && (
               <div className="text-center py-4 text-sm text-muted-foreground">
                 No other users online
               </div>
