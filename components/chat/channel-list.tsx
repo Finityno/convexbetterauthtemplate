@@ -1,74 +1,168 @@
 "use client";
 
-import { useQuery } from "convex/react";
+import { useState } from "react";
+import { useQuery, useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { Hash, Plus, Loader2 } from "lucide-react";
+import { Hash, Plus, Loader2, MoreHorizontal, Trash2 } from "lucide-react";
 import type { Id } from "@/convex/_generated/dataModel";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarMenuAction,
+  SidebarHeader,
+  SidebarRail,
+} from "@/components/ui/sidebar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 interface ChannelListProps {
   selectedChannelId?: Id<"channels">;
   onChannelSelect: (channelId: Id<"channels">) => void;
   onCreateChannel: () => void;
+  onChannelDeleted: (channelId: Id<"channels">) => void;
 }
 
 export function ChannelList({
   selectedChannelId,
   onChannelSelect,
   onCreateChannel,
+  onChannelDeleted,
 }: ChannelListProps) {
   const channels = useQuery(api.channels.list);
+  const currentUser = useQuery(api.auth.getCurrentUser);
+  const deleteChannel = useMutation(api.channels.remove);
+  const [deletingChannelId, setDeletingChannelId] = useState<
+    Id<"channels"> | null
+  >(null);
 
-  if (channels === undefined) {
-    return (
-      <div className="flex items-center justify-center h-full">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-      </div>
-    );
-  }
+  const handleDeleteChannel = async (channelId: Id<"channels">) => {
+    if (!confirm("Are you sure you want to delete this channel? This will also delete all messages in the channel.")) {
+      return;
+    }
+
+    try {
+      setDeletingChannelId(channelId);
+      await deleteChannel({ channelId });
+      onChannelDeleted(channelId);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "Failed to delete channel");
+    } finally {
+      setDeletingChannelId(null);
+    }
+  };
 
   return (
-    <div className="flex flex-col h-full bg-sidebar border-r border-sidebar-border">
-      {/* Header */}
-      <div className="p-4 border-b border-sidebar-border">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-sidebar-foreground">
-            Channels
-          </h2>
-          <button
-            onClick={onCreateChannel}
-            className="p-1.5 rounded-md hover:bg-sidebar-accent text-sidebar-foreground transition-colors"
-            title="Create Channel"
-          >
-            <Plus className="h-5 w-5" />
-          </button>
-        </div>
-      </div>
+    <Sidebar variant="inset" collapsible="icon">
+      <SidebarHeader>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton size="lg" className="data-[state=open]:bg-sidebar-accent">
+              <div className="flex items-center gap-2 w-full">
+                <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
+                  <Hash className="size-4" />
+                </div>
+                <div className="grid flex-1 text-left text-sm leading-tight">
+                  <span className="truncate font-semibold">Channels</span>
+                  <span className="truncate text-xs">
+                    {channels?.length ?? 0} channels
+                  </span>
+                </div>
+              </div>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarHeader>
 
-      {/* Channel List */}
-      <div className="flex-1 overflow-y-auto">
-        {channels.length === 0 ? (
-          <div className="p-4 text-center text-sm text-muted-foreground">
-            No channels yet. Create one to get started!
-          </div>
-        ) : (
-          <div className="py-2">
-            {channels.map((channel) => (
-              <button
-                key={channel._id}
-                onClick={() => onChannelSelect(channel._id)}
-                className={`w-full flex items-center gap-2 px-4 py-2 text-left transition-colors ${
-                  selectedChannelId === channel._id
-                    ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                    : "text-sidebar-foreground hover:bg-sidebar-accent/50"
-                }`}
-              >
-                <Hash className="h-4 w-4 flex-shrink-0" />
-                <span className="truncate font-medium">{channel.name}</span>
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupLabel>
+            <span>All Channels</span>
+            <button
+              onClick={onCreateChannel}
+              className="ml-auto p-1 rounded-md hover:bg-sidebar-accent transition-colors"
+              title="Create Channel"
+            >
+              <Plus className="h-4 w-4" />
+            </button>
+          </SidebarGroupLabel>
+          <SidebarGroupContent>
+            {channels === undefined ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+              </div>
+            ) : channels.length === 0 ? (
+              <div className="p-4 text-center text-sm text-muted-foreground">
+                No channels yet.
+              </div>
+            ) : (
+              <SidebarMenu>
+                {channels.map((channel) => {
+                  const isCreator = currentUser?.userId === channel.createdBy;
+                  const isDeleting = deletingChannelId === channel._id;
+
+                  return (
+                    <SidebarMenuItem key={channel._id}>
+                      <SidebarMenuButton
+                        asChild
+                        isActive={selectedChannelId === channel._id}
+                        onClick={() => onChannelSelect(channel._id)}
+                      >
+                        <button className="w-full">
+                          <Hash className="h-4 w-4" />
+                          <span className="truncate">{channel.name}</span>
+                        </button>
+                      </SidebarMenuButton>
+
+                      {isCreator && (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <SidebarMenuAction
+                              className="data-[state=open]:opacity-100"
+                              disabled={isDeleting}
+                            >
+                              {isDeleting ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                              ) : (
+                                <MoreHorizontal className="h-4 w-4" />
+                              )}
+                              <span className="sr-only">More</span>
+                            </SidebarMenuAction>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent
+                            side="right"
+                            align="start"
+                            className="w-48"
+                          >
+                            <DropdownMenuItem
+                              onClick={() => handleDeleteChannel(channel._id)}
+                              className="text-destructive focus:text-destructive"
+                            >
+                              <Trash2 className="h-4 w-4 mr-2" />
+                              <span>Delete Channel</span>
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      )}
+                    </SidebarMenuItem>
+                  );
+                })}
+              </SidebarMenu>
+            )}
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
+
+      <SidebarRail />
+    </Sidebar>
   );
 }
