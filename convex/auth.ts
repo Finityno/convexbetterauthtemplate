@@ -72,7 +72,7 @@ export const getCurrentUser = query({
         name: user.name,
         emailVerified: user.emailVerified,
       };
-    } catch (error) {
+    } catch (_error) {
       // Return null when user is not authenticated
       return null;
     }

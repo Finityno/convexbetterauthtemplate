@@ -89,7 +89,6 @@ export function CreateChannelDialog({
                 className="w-full px-4 py-2 bg-background border border-input rounded-lg focus:outline-none focus:ring-2 focus:ring-ring text-foreground placeholder:text-muted-foreground"
                 maxLength={80}
                 disabled={isSubmitting}
-                autoFocus
               />
             </div>
 

@@ -53,7 +53,7 @@ export function MentionInput({
   useEffect(() => {
     // Reset selected index when suggestions change
     setSelectedIndex(0);
-  }, [suggestions.length]);
+  }, []);
 
   const getInitials = (name: string) => {
     return name

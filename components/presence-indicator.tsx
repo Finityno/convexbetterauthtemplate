@@ -16,22 +16,35 @@ interface PresenceIndicatorProps {
   roomId?: string;
 }
 
+interface PresenceUser {
+  userId: string;
+  userName: string;
+  updated?: number;
+}
+
 export function PresenceIndicator({
   userId,
   userName,
   roomId = "global",
 }: PresenceIndicatorProps) {
-  const presenceState = usePresence(api.presence, roomId, userName);
+  const presenceState = usePresence(api.presence, roomId, userId);
 
-  // All users including current user
-  const allUsers = [
+  // Create list of all users including current user
+  const otherUsers: PresenceUser[] =
+    presenceState?.filter((user: any) => user.userId !== userId).map((user: any) => ({
+      userId: user.userId,
+      userName: user.userName || "Unknown User",
+      updated: user.updated,
+    })) ?? [];
+
+  const allUsers: (PresenceUser & { isSelf?: boolean })[] = [
     {
-      user: userName,
-      data: { name: userName },
+      userId,
+      userName,
       updated: Date.now(),
       isSelf: true,
     },
-    ...(presenceState?.filter((user) => user.user !== userName) ?? []),
+    ...otherUsers,
   ];
 
   const totalOnline = allUsers.length;
@@ -40,6 +53,7 @@ export function PresenceIndicator({
   const remainingCount = Math.max(0, totalOnline - maxVisibleAvatars);
 
   const getInitials = (name: string) => {
+    if (!name) return "?";
     return name
       .split(" ")
       .map((part) => part[0])
@@ -58,7 +72,8 @@ export function PresenceIndicator({
     return `${Math.floor(hours / 24)}d ago`;
   };
 
-  const isUserActive = (updated: number) => Date.now() - updated < 30000;
+  const isUserActive = (updated?: number) =>
+    updated ? Date.now() - updated < 30000 : false;
 
   return (
     <Popover>
@@ -67,22 +82,19 @@ export function PresenceIndicator({
           {/* Avatar Stack */}
           <div className="flex items-center -space-x-2">
             {visibleUsers.map((user) => {
-              const userData = user.data as { name?: string };
-              const displayName = userData?.name || user.user;
-              const isActive =
-                (user as any).isSelf || isUserActive(user.updated);
+              const isActive = user.isSelf || isUserActive(user.updated);
 
               return (
-                <div key={user.user} className="relative">
+                <div key={user.userId} className="relative">
                   <Avatar className="h-8 w-8 border-2 border-background ring-1 ring-border">
                     <AvatarFallback
                       className={`text-xs ${
-                        (user as any).isSelf
+                        user.isSelf
                           ? "bg-primary text-primary-foreground"
                           : "bg-muted"
                       }`}
                     >
-                      {getInitials(displayName)}
+                      {getInitials(user.userName)}
                     </AvatarFallback>
                   </Avatar>
                   <span
@@ -123,28 +135,25 @@ export function PresenceIndicator({
 
           <div className="space-y-2 max-h-80 overflow-y-auto">
             {allUsers.map((user) => {
-              const userData = user.data as { name?: string };
-              const displayName = userData?.name || user.user;
-              const isSelf = (user as any).isSelf;
-              const isActive = isSelf || isUserActive(user.updated);
+              const isActive = user.isSelf || isUserActive(user.updated);
 
               return (
                 <div
-                  key={user.user}
+                  key={user.userId}
                   className={`flex items-center gap-3 p-2 rounded-md hover:bg-muted/50 transition-colors ${
-                    isSelf ? "bg-muted/50" : ""
+                    user.isSelf ? "bg-muted/50" : ""
                   }`}
                 >
                   <div className="relative">
                     <Avatar className="h-8 w-8">
                       <AvatarFallback
                         className={`text-xs ${
-                          isSelf
+                          user.isSelf
                             ? "bg-primary text-primary-foreground"
                             : "bg-muted"
                         }`}
                       >
-                        {getInitials(displayName)}
+                        {getInitials(user.userName)}
                       </AvatarFallback>
                     </Avatar>
                     <span
@@ -155,11 +164,15 @@ export function PresenceIndicator({
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium truncate">
-                      {displayName}
-                      {isSelf && " (You)"}
+                      {user.userName}
+                      {user.isSelf && " (You)"}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {isActive ? "Active now" : getTimeAgo(user.updated)}
+                      {isActive
+                        ? "Active now"
+                        : user.updated
+                          ? getTimeAgo(user.updated)
+                          : "Offline"}
                     </p>
                   </div>
                 </div>
