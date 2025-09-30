@@ -15,11 +15,12 @@ import {
   PromptInputAttachments,
   PromptInputBody,
   PromptInputSubmit,
-  PromptInputTextarea,
   PromptInputToolbar,
   PromptInputTools,
+  PromptInputTextarea,
   type PromptInputMessage,
 } from "@/src/components/ai-elements/prompt-input";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 interface MessageInputProps {
   channelId: Id<"channels">;
@@ -30,6 +31,20 @@ export function MessageInput({ channelId }: MessageInputProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submittingRef = useRef(false);
   const currentUser = useQuery(api.auth.getCurrentUser);
+  const [showMentions, setShowMentions] = useState(false);
+  const [mentionQuery, setMentionQuery] = useState("");
+  const [selectedMentionIndex, setSelectedMentionIndex] = useState(0);
+  const [cursorPosition, setCursorPosition] = useState(0);
+
+  // Get users in channel for mentions
+  const allUsers = useQuery(api.users.listInChannel, { channelId }) ?? [];
+
+  // Filter users based on mention query
+  const mentionSuggestions = mentionQuery
+    ? allUsers.filter((user) =>
+        user.userName.toLowerCase().includes(mentionQuery.toLowerCase())
+      ).slice(0, 5)
+    : allUsers.slice(0, 5);
 
   const generateUploadUrl = useMutation(api.messages.generateUploadUrl);
   const sendMessage = useMutation(api.messages.send).withOptimisticUpdate(
@@ -68,6 +83,91 @@ export function MessageInput({ channelId }: MessageInputProps) {
     }
   );
 
+  const getInitials = (name: string) => {
+    return name
+      .split(" ")
+      .map((part) => part[0])
+      .join("")
+      .toUpperCase()
+      .slice(0, 2);
+  };
+
+  const insertMention = (userId: string) => {
+    const textBeforeCursor = text.substring(0, cursorPosition);
+    const textAfterCursor = text.substring(cursorPosition);
+
+    // Find the @ symbol before cursor
+    const lastAtIndex = textBeforeCursor.lastIndexOf("@");
+    if (lastAtIndex === -1) return;
+
+    // Replace from @ to cursor with mention
+    const newText =
+      textBeforeCursor.substring(0, lastAtIndex) +
+      `@${userId} ` +
+      textAfterCursor;
+
+    setText(newText);
+    setShowMentions(false);
+    setMentionQuery("");
+    setSelectedMentionIndex(0);
+  };
+
+  const handleTextChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const newText = e.target.value;
+    const cursorPos = e.target.selectionStart;
+
+    setText(newText);
+    setCursorPosition(cursorPos);
+
+    const textBeforeCursor = newText.substring(0, cursorPos);
+
+    // Check if we're typing a mention
+    const lastAtIndex = textBeforeCursor.lastIndexOf("@");
+    const lastSpaceIndex = textBeforeCursor.lastIndexOf(" ");
+    const lastNewlineIndex = textBeforeCursor.lastIndexOf("\n");
+
+    if (
+      lastAtIndex > Math.max(lastSpaceIndex, lastNewlineIndex) &&
+      lastAtIndex !== -1
+    ) {
+      // We're in a mention
+      const query = textBeforeCursor.substring(lastAtIndex + 1);
+      setMentionQuery(query);
+      setShowMentions(true);
+      setSelectedMentionIndex(0);
+    } else {
+      setShowMentions(false);
+      setMentionQuery("");
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (showMentions && mentionSuggestions.length > 0) {
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        setSelectedMentionIndex((prev) => (prev + 1) % mentionSuggestions.length);
+        return;
+      }
+      if (e.key === "ArrowUp") {
+        e.preventDefault();
+        setSelectedMentionIndex(
+          (prev) => (prev - 1 + mentionSuggestions.length) % mentionSuggestions.length
+        );
+        return;
+      }
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        insertMention(mentionSuggestions[selectedMentionIndex].userId);
+        return;
+      }
+      if (e.key === "Escape") {
+        setShowMentions(false);
+        setMentionQuery("");
+        return;
+      }
+    }
+  };
+
   const handleSubmit = async (message: PromptInputMessage) => {
     // Trim and validate the message text
     const messageText = message.text?.trim() || "";
@@ -83,6 +183,8 @@ export function MessageInput({ channelId }: MessageInputProps) {
 
     // Clear input immediately for instant feedback
     setText("");
+    setShowMentions(false);
+    setMentionQuery("");
 
     try {
       let storageId: Id<"_storage"> | undefined;
@@ -152,41 +254,99 @@ export function MessageInput({ channelId }: MessageInputProps) {
   };
 
   return (
-    <div className="p-4">
-      <PromptInput
-        onSubmit={handleSubmit}
-        className="divide-y-0 relative"
-        accept="image/*"
-        maxFiles={1}
-        maxFileSize={10 * 1024 * 1024} // 10MB
-      >
-        <PromptInputBody>
-          <PromptInputAttachments>
-            {(attachment) => <PromptInputAttachment data={attachment} />}
-          </PromptInputAttachments>
-          <PromptInputTextarea
-            onChange={(e) => setText(e.target.value)}
-            value={text}
-            placeholder="Type a message... (Shift+Enter for new line)"
-          />
-        </PromptInputBody>
-        <PromptInputToolbar>
-          <PromptInputTools>
-            <PromptInputActionMenu>
-              <PromptInputActionMenuTrigger />
-              <PromptInputActionMenuContent>
-                <PromptInputActionAddAttachments />
-              </PromptInputActionMenuContent>
-            </PromptInputActionMenu>
-          </PromptInputTools>
-          <PromptInputSubmit
-            disabled={!text.trim() || isSubmitting}
-            status={isSubmitting ? "streaming" : "ready"}
-          >
-            <ArrowUp className="size-4" />
-          </PromptInputSubmit>
-        </PromptInputToolbar>
-      </PromptInput>
+    <div className="relative">
+      {/* Mention Autocomplete Dropdown */}
+      {showMentions && mentionSuggestions.length > 0 && (
+        <div className="absolute bottom-full left-0 right-0 mb-2 mx-4 bg-popover border rounded-lg shadow-xl overflow-hidden z-[100] max-w-md">
+          <div className="px-3 py-2 border-b bg-muted/50">
+            <p className="text-xs font-medium text-muted-foreground">
+              Select user to mention
+            </p>
+          </div>
+          <div className="max-h-60 overflow-y-auto">
+            {mentionSuggestions.map((user, index) => (
+              <button
+                key={user.userId}
+                type="button"
+                className={`w-full flex items-center gap-3 p-3 text-left transition-colors border-l-2 ${
+                  index === selectedMentionIndex
+                    ? "bg-accent border-primary"
+                    : "hover:bg-accent/50 border-transparent"
+                }`}
+                onClick={() => insertMention(user.userId)}
+                onMouseEnter={() => setSelectedMentionIndex(index)}
+              >
+                <Avatar className="h-8 w-8">
+                  <AvatarFallback className="text-xs bg-primary/10">
+                    {getInitials(user.userName)}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium truncate">{user.userName}</p>
+                  <p className="text-xs text-muted-foreground truncate">
+                    @{user.userId}
+                  </p>
+                </div>
+                {index === selectedMentionIndex && (
+                  <div className="text-xs text-muted-foreground">
+                    ↵
+                  </div>
+                )}
+              </button>
+            ))}
+          </div>
+          <div className="px-3 py-2 border-t bg-muted/30">
+            <p className="text-xs text-muted-foreground">
+              <kbd className="px-1.5 py-0.5 bg-background border rounded text-xs">↑</kbd>{" "}
+              <kbd className="px-1.5 py-0.5 bg-background border rounded text-xs">↓</kbd>{" "}
+              to navigate •{" "}
+              <kbd className="px-1.5 py-0.5 bg-background border rounded text-xs">↵</kbd>{" "}
+              to select •{" "}
+              <kbd className="px-1.5 py-0.5 bg-background border rounded text-xs">esc</kbd>{" "}
+              to cancel
+            </p>
+          </div>
+        </div>
+      )}
+
+      <div className="p-4">
+
+        <PromptInput
+          onSubmit={handleSubmit}
+          className="divide-y-0 relative"
+          accept="image/*"
+          maxFiles={1}
+          maxFileSize={10 * 1024 * 1024} // 10MB
+        >
+          <PromptInputBody>
+            <PromptInputAttachments>
+              {(attachment) => <PromptInputAttachment data={attachment} />}
+            </PromptInputAttachments>
+            <PromptInputTextarea
+              onChange={handleTextChange}
+              onKeyDown={handleKeyDown}
+              value={text}
+              placeholder="Type a message... (Use @ to mention someone)"
+            />
+          </PromptInputBody>
+          <PromptInputToolbar>
+            <PromptInputTools>
+              <PromptInputActionMenu>
+                <PromptInputActionMenuTrigger />
+                <PromptInputActionMenuContent>
+                  <PromptInputActionAddAttachments />
+                </PromptInputActionMenuContent>
+              </PromptInputActionMenu>
+            </PromptInputTools>
+            <PromptInputSubmit
+              disabled={!text.trim() || isSubmitting}
+              status={isSubmitting ? "streaming" : "ready"}
+            >
+              <ArrowUp className="size-4" />
+            </PromptInputSubmit>
+          </PromptInputToolbar>
+        </PromptInput>
+      </div>
     </div>
   );
 }

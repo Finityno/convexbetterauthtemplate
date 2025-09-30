@@ -21,19 +21,17 @@ export function PresenceIndicator({
   userName,
   roomId = "global",
 }: PresenceIndicatorProps) {
-  const presenceState = usePresence(api.presence, roomId, userId, {
-    name: userName,
-  });
+  const presenceState = usePresence(api.presence, roomId, userName);
 
   // All users including current user
   const allUsers = [
     {
-      user: userId,
+      user: userName,
       data: { name: userName },
       updated: Date.now(),
       isSelf: true,
     },
-    ...(presenceState?.filter((user) => user.user !== userId) ?? []),
+    ...(presenceState?.filter((user) => user.user !== userName) ?? []),
   ];
 
   const totalOnline = allUsers.length;
