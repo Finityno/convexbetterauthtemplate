@@ -4,7 +4,8 @@ import { useState, useRef } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { ArrowUp } from "lucide-react";
+import { ArrowUp, Paperclip } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import {
   PromptInput,
   PromptInputBody,
@@ -14,11 +15,28 @@ import {
   PromptInputTools,
   PromptInputAttachments,
   PromptInputAttachment,
+  usePromptInputAttachments,
   type PromptInputMessage,
 } from "@/src/components/ai-elements/prompt-input";
 
 interface MessageInputProps {
   channelId: Id<"channels">;
+}
+
+function AttachmentButton() {
+  const attachments = usePromptInputAttachments();
+
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      onClick={() => attachments.openFileDialog()}
+      className="h-9 w-9"
+    >
+      <Paperclip className="h-4 w-4" />
+    </Button>
+  );
 }
 
 export function MessageInput({ channelId }: MessageInputProps) {
@@ -90,25 +108,37 @@ export function MessageInput({ channelId }: MessageInputProps) {
       if (message.files && message.files.length > 0) {
         const file = message.files[0]; // Take the first file
 
+        // Convert data URL to Blob
+        let blob: Blob;
+        if (file.url?.startsWith("data:")) {
+          // Data URL format: data:image/png;base64,iVBORw0KG...
+          const response = await fetch(file.url);
+          blob = await response.blob();
+        } else {
+          throw new Error("Invalid file format");
+        }
+
         // Generate upload URL
         const uploadUrl = await generateUploadUrl();
 
-        // Upload the file
+        // Upload the file (no Content-Type header, send raw blob)
         const result = await fetch(uploadUrl, {
           method: "POST",
-          headers: { "Content-Type": file.mediaType || "application/octet-stream" },
-          body: file.data,
+          body: blob,
         });
 
         if (!result.ok) {
+          const errorText = await result.text();
+          console.error("Upload failed:", errorText);
           throw new Error("Failed to upload file");
         }
 
-        const { storageId: uploadedStorageId } = await result.json();
-        storageId = uploadedStorageId;
+        const response = await result.json();
+        console.log("Upload response:", response);
+        storageId = response.storageId;
         fileType = file.mediaType;
         fileName = file.filename;
-        fileSize = file.data?.size;
+        fileSize = blob.size;
       }
 
       await sendMessage({
@@ -155,7 +185,9 @@ export function MessageInput({ channelId }: MessageInputProps) {
           />
         </PromptInputBody>
         <PromptInputToolbar>
-          <PromptInputTools />
+          <PromptInputTools>
+            <AttachmentButton />
+          </PromptInputTools>
           <PromptInputSubmit
             disabled={!text.trim() || isSubmitting}
             status={isSubmitting ? "streaming" : "ready"}
