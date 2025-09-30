@@ -62,6 +62,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({
     email: "",
     password: "",
     name: "",
+    username: "",
     rememberMe: false,
   });
 
@@ -86,13 +87,17 @@ export const AuthForm: React.FC<AuthFormProps> = ({
         if (!formData.name.trim()) {
           throw new Error("Name is required");
         }
+        if (!formData.username.trim()) {
+          throw new Error("Username is required");
+        }
 
         await authClient.signUp.email(
           {
             email: formData.email,
             password: formData.password,
             name: formData.name.trim(),
-          },
+            username: formData.username.trim(),
+          } as any,
           {
             onSuccess: () => {
               // Navigate on successful signup
@@ -146,7 +151,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({
   const toggleMode = () => {
     setMode((prev) => (prev === "signin" ? "signup" : "signin"));
     setError(null);
-    setFormData((prev) => ({ ...prev, name: "" }));
+    setFormData((prev) => ({ ...prev, name: "", username: "" }));
   };
 
   return (
@@ -172,23 +177,45 @@ export const AuthForm: React.FC<AuthFormProps> = ({
 
         <form onSubmit={handleSubmit} className="space-y-5">
           {mode === "signup" && (
-            <div className="animate-in fade-in slide-in-from-bottom-1 duration-300">
-              <label className="text-sm font-medium text-muted-foreground flex items-center gap-2 mb-2">
-                <User className="h-4 w-4" />
-                Full Name
-              </label>
-              <GlassInputWrapper>
-                <input
-                  name="name"
-                  type="text"
-                  value={formData.name}
-                  onChange={handleInputChange}
-                  placeholder="Enter your full name"
-                  className="w-full bg-transparent text-sm p-4 rounded-2xl focus:outline-none"
-                  disabled={isLoading}
-                />
-              </GlassInputWrapper>
-            </div>
+            <>
+              <div className="animate-in fade-in slide-in-from-bottom-1 duration-300">
+                <label className="text-sm font-medium text-muted-foreground flex items-center gap-2 mb-2">
+                  <User className="h-4 w-4" />
+                  Full Name
+                </label>
+                <GlassInputWrapper>
+                  <input
+                    name="name"
+                    type="text"
+                    value={formData.name}
+                    onChange={handleInputChange}
+                    placeholder="Enter your full name"
+                    className="w-full bg-transparent text-sm p-4 rounded-2xl focus:outline-none"
+                    disabled={isLoading}
+                    required
+                  />
+                </GlassInputWrapper>
+              </div>
+
+              <div className="animate-in fade-in slide-in-from-bottom-1 duration-300">
+                <label className="text-sm font-medium text-muted-foreground flex items-center gap-2 mb-2">
+                  <User className="h-4 w-4" />
+                  Username
+                </label>
+                <GlassInputWrapper>
+                  <input
+                    name="username"
+                    type="text"
+                    value={formData.username}
+                    onChange={handleInputChange}
+                    placeholder="Choose a unique username"
+                    className="w-full bg-transparent text-sm p-4 rounded-2xl focus:outline-none"
+                    disabled={isLoading}
+                    required
+                  />
+                </GlassInputWrapper>
+              </div>
+            </>
           )}
 
           <div>

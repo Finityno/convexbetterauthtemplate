@@ -30,6 +30,15 @@ export const createAuth = (
       enabled: true,
       requireEmailVerification: false,
     },
+    user: {
+      additionalFields: {
+        username: {
+          type: "string",
+          required: false,
+          defaultValue: "",
+        },
+      },
+    },
     plugins: [convex()],
   });
 };
@@ -56,6 +65,7 @@ export const getCurrentUser = query({
       userId: v.string(),
       email: v.string(),
       name: v.union(v.string(), v.null()),
+      username: v.union(v.string(), v.null()),
       emailVerified: v.boolean(),
     }),
     v.null(),
@@ -70,6 +80,7 @@ export const getCurrentUser = query({
         userId: user._id,
         email: user.email,
         name: user.name,
+        username: (user as any).username || null,
         emailVerified: user.emailVerified,
       };
     } catch (_error) {

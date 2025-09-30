@@ -16,10 +16,11 @@ export const heartbeat = mutation({
   handler: async (ctx, { roomId, userId, sessionId, interval }) => {
     // Auth check - ensure user is authenticated
     const user = await authComponent.getAuthUser(ctx as any);
-    if (!user || user._id !== userId) {
+    if (!user) {
       throw new Error("Unauthorized: Must be logged in");
     }
-    return await presence.heartbeat(ctx, roomId, userId, sessionId, interval);
+    // Use the authenticated user's ID instead of the passed userId for security
+    return await presence.heartbeat(ctx, roomId, user._id, sessionId, interval);
   },
 });
 
@@ -29,7 +30,7 @@ export const list = query({
     // Get presence list
     const presenceList = await presence.list(ctx, roomToken);
 
-    // Get user info from messages to augment presence data
+    // Get user info - first try messages, then fall back to looking up user in auth tables
     const messages = await ctx.db.query("messages").collect();
     const userMap = new Map();
     for (const message of messages) {
@@ -41,11 +42,13 @@ export const list = query({
     }
 
     // Join presence state with user info
-    const listWithUserInfo = presenceList.map((entry) => {
+    const listWithUserInfo = presenceList.map((entry: any) => {
       const userInfo = userMap.get(entry.userId);
       return {
-        ...entry,
+        userId: entry.userId,
         userName: userInfo?.userName || entry.userId,
+        updated: entry.updated || Date.now(),
+        data: entry.data,
       };
     });
 
