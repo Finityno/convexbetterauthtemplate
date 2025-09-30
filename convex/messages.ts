@@ -1,0 +1,159 @@
+import { query, mutation } from "./_generated/server";
+import { v } from "convex/values";
+import { getAuthenticatedUser } from "./auth";
+import { paginationOptsValidator } from "convex/server";
+
+// Get messages for a channel with pagination
+export const list = query({
+  args: {
+    channelId: v.id("channels"),
+    paginationOpts: paginationOptsValidator,
+  },
+  handler: async (ctx, { channelId, paginationOpts }) => {
+    // Verify channel exists
+    const channel = await ctx.db.get(channelId);
+    if (!channel) {
+      throw new Error("Channel not found");
+    }
+
+    // Get messages with pagination, ordered by creation time (newest first for initial load)
+    const messages = await ctx.db
+      .query("messages")
+      .withIndex("by_channelId", (q) => q.eq("channelId", channelId))
+      .order("desc")
+      .paginate(paginationOpts);
+
+    return messages;
+  },
+});
+
+// Get recent messages for a channel (without pagination)
+export const getRecent = query({
+  args: {
+    channelId: v.id("channels"),
+    limit: v.optional(v.number()),
+  },
+  handler: async (ctx, { channelId, limit = 50 }) => {
+    // Verify channel exists
+    const channel = await ctx.db.get(channelId);
+    if (!channel) {
+      throw new Error("Channel not found");
+    }
+
+    // Get recent messages, limited to prevent unbounded queries
+    const messages = await ctx.db
+      .query("messages")
+      .withIndex("by_channelId", (q) => q.eq("channelId", channelId))
+      .order("desc")
+      .take(Math.min(limit, 100)); // Cap at 100 messages max
+
+    // Return in chronological order (oldest first)
+    return messages.reverse();
+  },
+});
+
+// Send a message to a channel (authenticated)
+export const send = mutation({
+  args: {
+    channelId: v.id("channels"),
+    text: v.string(),
+  },
+  handler: async (ctx, { channelId, text }) => {
+    // Get authenticated user
+    const user = await getAuthenticatedUser(ctx);
+
+    // Verify channel exists
+    const channel = await ctx.db.get(channelId);
+    if (!channel) {
+      throw new Error("Channel not found");
+    }
+
+    // Validate message text
+    if (text.trim().length === 0) {
+      throw new Error("Message cannot be empty");
+    }
+
+    if (text.length > 5000) {
+      throw new Error("Message must be 5000 characters or less");
+    }
+
+    // Get user name from Better Auth user object
+    const userName = user.name || user.email || "Unknown User";
+
+    // Insert the message
+    const messageId = await ctx.db.insert("messages", {
+      channelId,
+      userId: user.userId,
+      userName,
+      text: text.trim(),
+    });
+
+    return messageId;
+  },
+});
+
+// Update a message (only author can update)
+export const update = mutation({
+  args: {
+    messageId: v.id("messages"),
+    text: v.string(),
+  },
+  handler: async (ctx, { messageId, text }) => {
+    // Get authenticated user
+    const user = await getAuthenticatedUser(ctx);
+
+    // Get the message
+    const message = await ctx.db.get(messageId);
+    if (!message) {
+      throw new Error("Message not found");
+    }
+
+    // Check if user is the author
+    if (message.userId !== user.userId) {
+      throw new Error("Unauthorized: Only the message author can update it");
+    }
+
+    // Validate message text
+    if (text.trim().length === 0) {
+      throw new Error("Message cannot be empty");
+    }
+
+    if (text.length > 5000) {
+      throw new Error("Message must be 5000 characters or less");
+    }
+
+    // Update the message
+    await ctx.db.patch(messageId, {
+      text: text.trim(),
+    });
+
+    return messageId;
+  },
+});
+
+// Delete a message (only author can delete)
+export const remove = mutation({
+  args: {
+    messageId: v.id("messages"),
+  },
+  handler: async (ctx, { messageId }) => {
+    // Get authenticated user
+    const user = await getAuthenticatedUser(ctx);
+
+    // Get the message
+    const message = await ctx.db.get(messageId);
+    if (!message) {
+      throw new Error("Message not found");
+    }
+
+    // Check if user is the author
+    if (message.userId !== user.userId) {
+      throw new Error("Unauthorized: Only the message author can delete it");
+    }
+
+    // Delete the message
+    await ctx.db.delete(messageId);
+
+    return messageId;
+  },
+});

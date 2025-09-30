@@ -24,7 +24,7 @@ export default function Home() {
               ✓ You are signed in as {user.email}
             </p>
             <button
-              onClick={() => router.push('/dashboard')}
+              onClick={() => router.push("/dashboard")}
               className="w-full px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
             >
               Go to Dashboard
@@ -33,13 +33,13 @@ export default function Home() {
         ) : (
           <div className="space-y-4">
             <button
-              onClick={() => router.push('/signin')}
+              onClick={() => router.push("/signin")}
               className="w-full px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
             >
               Sign In
             </button>
             <button
-              onClick={() => router.push('/signup')}
+              onClick={() => router.push("/signup")}
               className="w-full px-6 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
             >
               Create Account

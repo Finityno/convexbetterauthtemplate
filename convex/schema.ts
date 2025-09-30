@@ -2,12 +2,25 @@ import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
 export default defineSchema({
-  tasks: defineTable({
+  channels: defineTable({
+    name: v.string(),
+    description: v.optional(v.string()),
+    createdBy: v.string(), // userId from Better Auth
+    isPrivate: v.optional(v.boolean()),
+  })
+    .index("by_createdBy", ["createdBy"])
+    .searchIndex("search_name", {
+      searchField: "name",
+    }),
+
+  messages: defineTable({
+    channelId: v.id("channels"),
+    userId: v.string(), // userId from Better Auth
+    userName: v.optional(v.string()), // Cache user name for display
     text: v.string(),
-    isCompleted: v.boolean(),
-    userId: v.optional(v.string()),
-    createdAt: v.optional(v.string()),
-  }),
+  })
+    .index("by_channelId", ["channelId"])
+    .index("by_userId", ["userId"]),
 
   // Better Auth tables are automatically created by the component
   // when you register it in convex.config.ts
