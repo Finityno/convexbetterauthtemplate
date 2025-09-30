@@ -27,15 +27,8 @@ export const heartbeat = mutation({
 export const list = query({
   args: { roomToken: v.string() },
   handler: async (ctx, { roomToken }) => {
-    // Get raw presence list
-    const presenceList = await presence.list(ctx, roomToken);
-
-    // Return properly typed presence data
-    return presenceList.map((entry) => ({
-      userId: entry.userId,
-      updated: entry.updated,
-      data: entry.data,
-    }));
+    // Avoid adding per-user reads so all subscriptions can share same cache.
+    return await presence.list(ctx, roomToken);
   },
 });
 

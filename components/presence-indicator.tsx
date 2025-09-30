@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import usePresence from "@convex-dev/presence/react";
 import { useMutation } from "convex/react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -18,13 +18,32 @@ interface PresenceIndicatorProps {
   roomId?: string;
 }
 
+interface CachedPresenceState {
+  userId: string;
+  updated: number;
+  data?: { userName?: string };
+  online: boolean;
+  lastDisconnected?: number;
+}
+
 export function PresenceIndicator({
   userId,
   userName,
   roomId = "global",
 }: PresenceIndicatorProps) {
-  const presenceState = usePresence(api.presence, roomId, userId);
+  const presenceState = usePresence(api.presence, roomId, userId, 10000);
   const updateRoomUser = useMutation(api.presence.updateRoomUser);
+
+  // Load cached state from localStorage
+  const [cachedState, setCachedState] = useState<CachedPresenceState[] | null>(() => {
+    if (typeof window === "undefined") return null;
+    try {
+      const cached = localStorage.getItem(`presence-${roomId}`);
+      return cached ? JSON.parse(cached) : null;
+    } catch {
+      return null;
+    }
+  });
 
   // Update presence data with userName when it changes
   useEffect(() => {
@@ -37,8 +56,30 @@ export function PresenceIndicator({
     }
   }, [userName, roomId, userId, updateRoomUser]);
 
-  // Don't render until we have presence data to prevent flashing
-  if (!presenceState) {
+  // Cache presence state to localStorage when it updates
+  useEffect(() => {
+    if (presenceState && presenceState.length > 0) {
+      try {
+        const stateToCache = presenceState.map((user: any) => ({
+          userId: user.userId,
+          updated: user.updated,
+          data: user.data,
+          online: user.online,
+          lastDisconnected: user.lastDisconnected,
+        }));
+        localStorage.setItem(`presence-${roomId}`, JSON.stringify(stateToCache));
+        setCachedState(stateToCache);
+      } catch (err) {
+        console.error("Failed to cache presence:", err);
+      }
+    }
+  }, [presenceState, roomId]);
+
+  // Use cached state if presenceState is not yet loaded
+  const displayState = presenceState || cachedState;
+
+  // Don't render until we have data to prevent flashing
+  if (!displayState) {
     return (
       <div className="flex items-center gap-1">
         <div className="flex items-center -space-x-2">
@@ -53,7 +94,7 @@ export function PresenceIndicator({
   }
 
   // Filter out current user and extract other users
-  const otherUsers = presenceState.filter((user: any) => user.userId !== userId);
+  const otherUsers = displayState.filter((user: any) => user.userId !== userId);
 
   // Create combined list with current user first
   const allUsers = [
@@ -62,12 +103,14 @@ export function PresenceIndicator({
       userName,
       updated: Date.now(),
       isSelf: true,
+      online: true,
     },
     ...otherUsers.map((user: any) => ({
       userId: user.userId,
       userName: user.data?.userName || user.userId,
       updated: user.updated,
       isSelf: false,
+      online: user.online,
     })),
   ];
 
@@ -96,26 +139,6 @@ export function PresenceIndicator({
     return `${Math.floor(hours / 24)}d ago`;
   };
 
-  // Consider users active if their last heartbeat was within 60 seconds
-  // The presence component sends heartbeats every ~10 seconds
-  const isUserActive = (updated?: number) =>
-    updated ? Date.now() - updated < 60000 : false;
-
-  // Don't render until we have data to prevent flashing
-  if (!presenceState) {
-    return (
-      <div className="flex items-center gap-1">
-        <div className="flex items-center -space-x-2">
-          <Avatar className="h-8 w-8 border-2 border-background ring-1 ring-border">
-            <AvatarFallback className="text-xs bg-primary text-primary-foreground">
-              {getInitials(userName)}
-            </AvatarFallback>
-          </Avatar>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -123,7 +146,8 @@ export function PresenceIndicator({
           {/* Avatar Stack */}
           <div className="flex items-center -space-x-2">
             {visibleUsers.map((user) => {
-              const isActive = user.isSelf || isUserActive(user.updated);
+              // Use the online property from presence state (true for self and online users)
+              const isActive = user.isSelf || user.online;
 
               return (
                 <div key={user.userId} className="relative">
@@ -176,7 +200,8 @@ export function PresenceIndicator({
 
           <div className="space-y-2 max-h-80 overflow-y-auto">
             {allUsers.map((user) => {
-              const isActive = user.isSelf || isUserActive(user.updated);
+              // Use the online property from presence state
+              const isActive = user.isSelf || user.online;
 
               return (
                 <div
