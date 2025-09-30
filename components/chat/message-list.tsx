@@ -131,7 +131,26 @@ export function MessageList({ channelId }: MessageListProps) {
                     </div>
                     {message.text && (
                       <p className="break-words whitespace-pre-wrap">
-                        {message.text}
+                        {message.text.split(/(@[a-zA-Z0-9_-]+)/).map((part, i) => {
+                          if (part.startsWith("@")) {
+                            const mentionedUserId = part.slice(1);
+                            const isSelfMention =
+                              currentUser?.userId === mentionedUserId;
+                            return (
+                              <span
+                                key={i}
+                                className={`font-semibold ${
+                                  isSelfMention
+                                    ? "bg-primary/20 text-primary px-1 rounded"
+                                    : "text-primary"
+                                }`}
+                              >
+                                {part}
+                              </span>
+                            );
+                          }
+                          return part;
+                        })}
                       </p>
                     )}
                   </MessageContent>

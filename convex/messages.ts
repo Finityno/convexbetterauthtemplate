@@ -2,6 +2,7 @@ import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
 import { getAuthenticatedUser } from "./auth";
 import { paginationOptsValidator } from "convex/server";
+import { internal } from "./_generated/api";
 
 // Get messages for a channel with pagination
 export const list = query({
@@ -22,6 +23,7 @@ export const list = query({
         fileType: v.optional(v.string()),
         fileName: v.optional(v.string()),
         fileSize: v.optional(v.number()),
+        mentions: v.optional(v.array(v.string())),
       }),
     ),
     isDone: v.boolean(),
@@ -63,6 +65,7 @@ export const getRecent = query({
       fileType: v.optional(v.string()),
       fileName: v.optional(v.string()),
       fileSize: v.optional(v.number()),
+      mentions: v.optional(v.array(v.string())),
     }),
   ),
   handler: async (ctx, { channelId, limit = 50 }) => {
@@ -128,6 +131,14 @@ export const send = mutation({
       throw new Error("Message must be 5000 characters or less");
     }
 
+    // Extract mentions from text (format: @userId)
+    const mentionRegex = /@([a-zA-Z0-9_-]+)/g;
+    const mentions: string[] = [];
+    let match;
+    while ((match = mentionRegex.exec(text)) !== null) {
+      mentions.push(match[1]);
+    }
+
     // Get user name from Better Auth user object
     const userName = user.name || user.email || "Unknown User";
 
@@ -141,7 +152,28 @@ export const send = mutation({
       fileType,
       fileName,
       fileSize,
+      mentions: mentions.length > 0 ? mentions : undefined,
     });
+
+    // Create notifications for mentioned users
+    if (mentions.length > 0) {
+      const messagePreview = text.trim().slice(0, 100);
+      for (const mentionedUserId of mentions) {
+        // Skip self-mentions
+        if (mentionedUserId !== user.userId) {
+          await ctx.scheduler.runAfter(0, internal.notifications.create, {
+            userId: mentionedUserId,
+            type: "mention",
+            messageId,
+            channelId,
+            channelName: channel.name,
+            fromUserId: user.userId,
+            fromUserName: userName,
+            messageText: messagePreview,
+          });
+        }
+      }
+    }
 
     return messageId;
   },

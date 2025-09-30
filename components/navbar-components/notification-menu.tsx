@@ -1,65 +1,15 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import { BellIcon } from "lucide-react"
-
-import { Button } from "@/components/ui/button"
+import { useQuery, useMutation } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import { BellIcon, Hash } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover"
-
-const initialNotifications = [
-  {
-    id: 1,
-    user: "Chris Tompson",
-    action: "requested review on",
-    target: "PR #42: Feature implementation",
-    timestamp: "15 minutes ago",
-    unread: true,
-  },
-  {
-    id: 2,
-    user: "Emma Davis",
-    action: "shared",
-    target: "New component library",
-    timestamp: "45 minutes ago",
-    unread: true,
-  },
-  {
-    id: 3,
-    user: "James Wilson",
-    action: "assigned you to",
-    target: "API integration task",
-    timestamp: "4 hours ago",
-    unread: false,
-  },
-  {
-    id: 4,
-    user: "Alex Morgan",
-    action: "replied to your comment in",
-    target: "Authentication flow",
-    timestamp: "12 hours ago",
-    unread: false,
-  },
-  {
-    id: 5,
-    user: "Sarah Chen",
-    action: "commented on",
-    target: "Dashboard redesign",
-    timestamp: "2 days ago",
-    unread: false,
-  },
-  {
-    id: 6,
-    user: "Miky Derya",
-    action: "mentioned you in",
-    target: "Origin UI open graph image",
-    timestamp: "2 weeks ago",
-    unread: false,
-  },
-]
+} from "@/components/ui/popover";
+import type { Id } from "@/convex/_generated/dataModel";
 
 function Dot({ className }: { className?: string }) {
   return (
@@ -74,31 +24,34 @@ function Dot({ className }: { className?: string }) {
     >
       <circle cx="3" cy="3" r="3" />
     </svg>
-  )
+  );
 }
 
 export default function NotificationMenu() {
-  const [notifications, setNotifications] = useState(initialNotifications)
-  const unreadCount = notifications.filter((n) => n.unread).length
+  const notifications = useQuery(api.notifications.list) ?? [];
+  const unreadCount = useQuery(api.notifications.unreadCount) ?? 0;
+  const markAsRead = useMutation(api.notifications.markAsRead);
+  const markAllAsRead = useMutation(api.notifications.markAllAsRead);
 
-  const handleMarkAllAsRead = () => {
-    setNotifications(
-      notifications.map((notification) => ({
-        ...notification,
-        unread: false,
-      }))
-    )
-  }
+  const handleMarkAllAsRead = async () => {
+    await markAllAsRead();
+  };
 
-  const handleNotificationClick = (id: number) => {
-    setNotifications(
-      notifications.map((notification) =>
-        notification.id === id
-          ? { ...notification, unread: false }
-          : notification
-      )
-    )
-  }
+  const handleNotificationClick = async (notificationId: Id<"notifications">) => {
+    await markAsRead({ notificationId });
+  };
+
+  const getTimeAgo = (timestamp: number) => {
+    const seconds = Math.floor((Date.now() - timestamp) / 1000);
+    if (seconds < 60) return "just now";
+    const minutes = Math.floor(seconds / 60);
+    if (minutes < 60) return `${minutes}m ago`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours}h ago`;
+    const days = Math.floor(hours / 24);
+    if (days < 7) return `${days}d ago`;
+    return `${Math.floor(days / 7)}w ago`;
+  };
 
   return (
     <Popover>
@@ -113,7 +66,7 @@ export default function NotificationMenu() {
           {unreadCount > 0 && (
             <div
               aria-hidden="true"
-              className="bg-primary absolute top-0.5 right-0.5 size-1 rounded-full"
+              className="bg-primary absolute top-0.5 right-0.5 size-2 rounded-full"
             />
           )}
         </Button>
@@ -134,41 +87,53 @@ export default function NotificationMenu() {
           role="separator"
           aria-orientation="horizontal"
           className="bg-border -mx-1 my-1 h-px"
-        ></div>
-        {notifications.map((notification) => (
-          <div
-            key={notification.id}
-            className="hover:bg-accent rounded-md px-3 py-2 text-sm transition-colors"
-          >
-            <div className="relative flex items-start pe-3">
-              <div className="flex-1 space-y-1">
-                <button
-                  className="text-foreground/80 text-left after:absolute after:inset-0"
-                  onClick={() => handleNotificationClick(notification.id)}
-                >
-                  <span className="text-foreground font-medium hover:underline">
-                    {notification.user}
-                  </span>{" "}
-                  {notification.action}{" "}
-                  <span className="text-foreground font-medium hover:underline">
-                    {notification.target}
-                  </span>
-                  .
-                </button>
-                <div className="text-muted-foreground text-xs">
-                  {notification.timestamp}
+        />
+
+        {notifications.length === 0 ? (
+          <div className="text-center py-8 text-sm text-muted-foreground">
+            No notifications yet
+          </div>
+        ) : (
+          <div className="max-h-96 overflow-y-auto">
+            {notifications.map((notification) => (
+              <div
+                key={notification._id}
+                className="hover:bg-accent rounded-md px-3 py-2 text-sm transition-colors"
+              >
+                <div className="relative flex items-start pe-3">
+                  <div className="flex-1 space-y-1">
+                    <button
+                      className="text-foreground/80 text-left after:absolute after:inset-0"
+                      onClick={() => handleNotificationClick(notification._id)}
+                    >
+                      <span className="text-foreground font-medium hover:underline">
+                        {notification.fromUserName}
+                      </span>{" "}
+                      mentioned you in{" "}
+                      <span className="text-foreground font-medium hover:underline inline-flex items-center gap-1">
+                        <Hash className="h-3 w-3 inline" />
+                        {notification.channelName}
+                      </span>
+                    </button>
+                    <div className="text-muted-foreground text-xs line-clamp-2">
+                      {notification.messageText}
+                    </div>
+                    <div className="text-muted-foreground text-xs">
+                      {getTimeAgo(notification._creationTime)}
+                    </div>
+                  </div>
+                  {!notification.read && (
+                    <div className="absolute end-0 self-center">
+                      <span className="sr-only">Unread</span>
+                      <Dot />
+                    </div>
+                  )}
                 </div>
               </div>
-              {notification.unread && (
-                <div className="absolute end-0 self-center">
-                  <span className="sr-only">Unread</span>
-                  <Dot />
-                </div>
-              )}
-            </div>
+            ))}
           </div>
-        ))}
+        )}
       </PopoverContent>
     </Popover>
-  )
+  );
 }
