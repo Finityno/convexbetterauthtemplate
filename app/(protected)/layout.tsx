@@ -1,38 +1,49 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { Loader2 } from "lucide-react";
-import { useQuery } from "convex/react";
-import { api } from "@/convex/_generated/api";
+import { useConvexAuth } from "convex/react";
 
 export default function ProtectedLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const user = useQuery(api.auth.getCurrentUser);
+  const { isLoading, isAuthenticated } = useConvexAuth();
   const router = useRouter();
-  const isLoading = user === undefined;
+  const pathname = usePathname();
 
   useEffect(() => {
-    if (!isLoading && user === null) {
-      router.push("/signin");
-      router.refresh();
+    // Only redirect once loading is complete and user is not authenticated
+    if (!isLoading && !isAuthenticated) {
+      console.log("[ProtectedLayout] Not authenticated, redirecting to signin");
+      const returnUrl = encodeURIComponent(pathname || "/dashboard");
+      router.replace(`/signin?returnUrl=${returnUrl}`);
     }
-  }, [user, isLoading, router]);
+  }, [isLoading, isAuthenticated, router, pathname]);
 
+  // Show loading state while checking auth
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-violet-600" />
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="flex flex-col items-center gap-4">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <p className="text-sm text-muted-foreground">Loading...</p>
+        </div>
       </div>
     );
   }
 
-  if (!user) {
-    return null;
+  // Don't render protected content while redirecting
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
   }
 
+  // User is authenticated, render protected content
   return <>{children}</>;
 }

@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useMutation } from "convex/react";
+import { useState, useRef } from "react";
+import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { ArrowUp } from "lucide-react";
@@ -22,26 +22,74 @@ interface MessageInputProps {
 export function MessageInput({ channelId }: MessageInputProps) {
   const [text, setText] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const sendMessage = useMutation(api.messages.send);
+  const submittingRef = useRef(false);
+  const currentUser = useQuery(api.auth.getCurrentUser);
+
+  const sendMessage = useMutation(api.messages.send).withOptimisticUpdate(
+    (localStore, args) => {
+      const { channelId: msgChannelId, text: msgText } = args;
+
+      // Get the current messages for this channel
+      const existingMessages = localStore.getQuery(api.messages.getRecent, {
+        channelId: msgChannelId,
+        limit: 50,
+      });
+
+      // Only apply optimistic update if we have loaded messages
+      if (existingMessages !== undefined && currentUser) {
+        const now = Date.now();
+        const optimisticMessage = {
+          _id: crypto.randomUUID() as Id<"messages">,
+          _creationTime: now,
+          channelId: msgChannelId,
+          userId: currentUser.userId,
+          userName: currentUser.name || currentUser.email || "You",
+          text: msgText,
+        };
+
+        // Add the optimistic message to the end of the list
+        localStore.setQuery(
+          api.messages.getRecent,
+          { channelId: msgChannelId, limit: 50 },
+          [...existingMessages, optimisticMessage]
+        );
+      }
+    }
+  );
 
   const handleSubmit = async (message: PromptInputMessage) => {
-    const hasText = Boolean(message.text);
+    // Trim and validate the message text
+    const messageText = message.text?.trim() || "";
 
-    if (!hasText || isSubmitting) {
+    // Prevent double submission using ref
+    if (!messageText || submittingRef.current) {
       return;
     }
 
+    // Mark as submitting immediately
+    submittingRef.current = true;
     setIsSubmitting(true);
+
+    // Clear input immediately for instant feedback
+    setText("");
+
     try {
       await sendMessage({
         channelId,
-        text: message.text!,
+        text: messageText,
       });
-      setText("");
     } catch (error) {
       console.error("Failed to send message:", error);
-      alert(error instanceof Error ? error.message : "Failed to send message");
+      // Restore text on error so user can retry
+      setText(messageText);
+
+      // Show user-friendly error message
+      const errorMessage = error instanceof Error ? error.message : "Failed to send message";
+      if (errorMessage !== "Message cannot be empty") {
+        alert(errorMessage);
+      }
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   };

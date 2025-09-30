@@ -8,7 +8,7 @@ import { betterAuth } from "better-auth";
 const siteUrl = process.env.SITE_URL || "http://localhost:3001";
 
 export const authComponent = createClient<DataModel>(components.betterAuth, {
-  verbose: false,
+  verbose: false, // Enable verbose logging to debug auth issues
 });
 
 export const createAuth = (
