@@ -28,6 +28,8 @@ interface MessageInputProps {
 
 export function MessageInput({ channelId }: MessageInputProps) {
   const [text, setText] = useState("");
+  const [displayText, setDisplayText] = useState(""); // Display version with @userName only
+  const [mentions, setMentions] = useState<Map<string, string>>(new Map()); // userName -> userId mapping
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submittingRef = useRef(false);
   const currentUser = useQuery(api.auth.getCurrentUser);
@@ -95,21 +97,28 @@ export function MessageInput({ channelId }: MessageInputProps) {
   };
 
   const insertMention = (userId: string, userName: string) => {
-    const textBeforeCursor = text.substring(0, cursorPosition);
-    const textAfterCursor = text.substring(cursorPosition);
+    const textBeforeCursor = displayText.substring(0, cursorPosition);
+    const textAfterCursor = displayText.substring(cursorPosition);
 
     // Find the @ symbol before cursor
     const lastAtIndex = textBeforeCursor.lastIndexOf("@");
     if (lastAtIndex === -1) return;
 
-    // Replace from @ to cursor with mention
-    // Format: @[userName](userId) - displays as userName but contains userId
-    const newText =
+    // Replace from @ to cursor with just @userName (clean display)
+    const newDisplayText =
       textBeforeCursor.substring(0, lastAtIndex) +
-      `@[${userName}](${userId}) ` +
+      `@${userName} ` +
       textAfterCursor;
 
-    setText(newText);
+    // Store the mention mapping
+    setMentions((prev) => {
+      const updated = new Map(prev);
+      updated.set(userName, userId);
+      return updated;
+    });
+
+    setDisplayText(newDisplayText);
+    setText(newDisplayText); // Keep in sync initially
     setShowMentions(false);
     setMentionQuery("");
     setSelectedMentionIndex(0);
@@ -119,6 +128,7 @@ export function MessageInput({ channelId }: MessageInputProps) {
     const newText = e.target.value;
     const cursorPos = e.target.selectionStart;
 
+    setDisplayText(newText);
     setText(newText);
     setCursorPosition(cursorPos);
 
@@ -188,12 +198,18 @@ export function MessageInput({ channelId }: MessageInputProps) {
 
   const handleSubmit = async (message: PromptInputMessage) => {
     // Trim and validate the message text
-    const messageText = message.text?.trim() || "";
+    let messageText = message.text?.trim() || "";
 
     // Prevent double submission using ref
     if (!messageText || submittingRef.current) {
       return;
     }
+
+    // Convert @userName mentions to @[userName](userId) format
+    mentions.forEach((userId, userName) => {
+      const mentionRegex = new RegExp(`@${userName}\\b`, "g");
+      messageText = messageText.replace(mentionRegex, `@[${userName}](${userId})`);
+    });
 
     // Mark as submitting immediately
     submittingRef.current = true;
@@ -201,6 +217,8 @@ export function MessageInput({ channelId }: MessageInputProps) {
 
     // Clear input immediately for instant feedback
     setText("");
+    setDisplayText("");
+    setMentions(new Map());
     setShowMentions(false);
     setMentionQuery("");
 
