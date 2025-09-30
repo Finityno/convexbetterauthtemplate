@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery } from "convex/react";
 import { BellIcon, Hash } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -32,6 +33,8 @@ export default function NotificationMenu() {
   const unreadCount = useQuery(api.notifications.unreadCount) ?? 0;
   const markAsRead = useMutation(api.notifications.markAsRead);
   const markAllAsRead = useMutation(api.notifications.markAllAsRead);
+  const router = useRouter();
+  const searchParams = useSearchParams();
 
   const handleMarkAllAsRead = async () => {
     await markAllAsRead();
@@ -39,8 +42,16 @@ export default function NotificationMenu() {
 
   const handleNotificationClick = async (
     notificationId: Id<"notifications">,
+    channelId: Id<"channels">,
+    messageId: Id<"messages">,
   ) => {
     await markAsRead({ notificationId });
+
+    // Navigate to the channel with the message highlighted
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("channel", channelId);
+    params.set("message", messageId);
+    router.push(`/dashboard?${params.toString()}`);
   };
 
   const getTimeAgo = (timestamp: number) => {
@@ -106,10 +117,18 @@ export default function NotificationMenu() {
                   <div className="flex-1 space-y-1">
                     <button
                       className="text-foreground/80 text-left after:absolute after:inset-0"
-                      onClick={() => handleNotificationClick(notification._id)}
+                      onClick={() =>
+                        handleNotificationClick(
+                          notification._id,
+                          notification.channelId,
+                          notification.messageId,
+                        )
+                      }
                     >
                       <span className="text-foreground font-medium hover:underline">
-                        {notification.fromUserName}
+                        {(notification as any).fromUsername
+                          ? `@${(notification as any).fromUsername}`
+                          : notification.fromUserName}
                       </span>{" "}
                       mentioned you in{" "}
                       <span className="text-foreground font-medium hover:underline inline-flex items-center gap-1">

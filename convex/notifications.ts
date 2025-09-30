@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { internalMutation, mutation, query } from "./_generated/server";
-import { getAuthenticatedUser } from "./auth";
+import { authComponent, getAuthenticatedUser } from "./auth";
 
 // Get all notifications for the current user
 export const list = query({
@@ -14,7 +14,20 @@ export const list = query({
       .order("desc")
       .take(50);
 
-    return notifications;
+    // Enrich notifications with username from Better Auth
+    const enrichedNotifications = await Promise.all(
+      notifications.map(async (notification) => {
+        const authUser = await authComponent.getAnyUserById(ctx, notification.fromUserId);
+        const username = authUser ? (authUser as any).username || null : null;
+
+        return {
+          ...notification,
+          fromUsername: username,
+        };
+      }),
+    );
+
+    return enrichedNotifications;
   },
 });
 

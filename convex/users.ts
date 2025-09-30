@@ -28,7 +28,7 @@ export const listInChannel = query({
     for (const message of messages) {
       if (!usersMap.has(message.userId)) {
         // Try to get user from Better Auth to get username
-        const authUser = await authComponent.getUserById(ctx, message.userId);
+        const authUser = await authComponent.getAnyUserById(ctx, message.userId);
         const username = authUser ? (authUser as any).username || null : null;
 
         usersMap.set(message.userId, {
@@ -75,7 +75,7 @@ export const searchByName = query({
         userName.toLowerCase().includes(query.toLowerCase())
       ) {
         // Try to get user from Better Auth to get username
-        const authUser = await authComponent.getUserById(ctx, message.userId);
+        const authUser = await authComponent.getAnyUserById(ctx, message.userId);
         const username = authUser ? (authUser as any).username || null : null;
 
         usersMap.set(message.userId, {

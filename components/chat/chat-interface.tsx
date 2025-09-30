@@ -1,8 +1,8 @@
 "use client";
 
 import { useQuery } from "convex/react";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import Navbar from "@/components/navbar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { api } from "@/convex/_generated/api";
@@ -17,8 +17,12 @@ export function ChatInterface() {
   const [selectedChannelId, setSelectedChannelId] = useState<
     Id<"channels"> | undefined
   >();
+  const [highlightMessageId, setHighlightMessageId] = useState<
+    Id<"messages"> | undefined
+  >();
   const [isCreateChannelOpen, setIsCreateChannelOpen] = useState(false);
   const router = useRouter();
+  const searchParams = useSearchParams();
 
   const channels = useQuery(api.channels.list);
   const selectedChannel = useQuery(
@@ -26,6 +30,20 @@ export function ChatInterface() {
     selectedChannelId ? { channelId: selectedChannelId } : "skip",
   );
   const currentUser = useQuery(api.auth.getCurrentUser);
+
+  // Handle URL params for direct navigation from notifications
+  useEffect(() => {
+    const channelParam = searchParams.get("channel");
+    const messageParam = searchParams.get("message");
+
+    if (channelParam) {
+      setSelectedChannelId(channelParam as Id<"channels">);
+    }
+
+    if (messageParam) {
+      setHighlightMessageId(messageParam as Id<"messages">);
+    }
+  }, [searchParams]);
 
   // Auto-select first channel when channels load
   if (channels && channels.length > 0 && !selectedChannelId) {
@@ -80,7 +98,11 @@ export function ChatInterface() {
         {selectedChannelId ? (
           <>
             <div className="flex-1 min-h-0 overflow-hidden">
-              <MessageList channelId={selectedChannelId} />
+              <MessageList
+                channelId={selectedChannelId}
+                highlightMessageId={highlightMessageId}
+                onMessageHighlighted={() => setHighlightMessageId(undefined)}
+              />
             </div>
             <div className="flex-shrink-0 border-t">
               <MessageInput channelId={selectedChannelId} />

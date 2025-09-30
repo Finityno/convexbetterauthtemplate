@@ -2,6 +2,7 @@
 
 import { useQuery } from "convex/react";
 import { File, Loader2, MessageSquare } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import {
@@ -18,6 +19,8 @@ import {
 
 interface MessageListProps {
   channelId: Id<"channels">;
+  highlightMessageId?: Id<"messages">;
+  onMessageHighlighted?: () => void;
 }
 
 function MessageAttachment({
@@ -83,12 +86,41 @@ function MessageAttachment({
   );
 }
 
-export function MessageList({ channelId }: MessageListProps) {
+export function MessageList({
+  channelId,
+  highlightMessageId,
+  onMessageHighlighted,
+}: MessageListProps) {
   const messages = useQuery(api.messages.getRecent, {
     channelId,
     limit: 50,
   });
   const currentUser = useQuery(api.auth.getCurrentUser);
+  const messageRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+
+  // Scroll to and highlight message when highlightMessageId changes
+  useEffect(() => {
+    if (highlightMessageId && messages) {
+      const messageElement = messageRefs.current.get(highlightMessageId);
+      if (messageElement) {
+        // Small delay to ensure the channel has loaded
+        setTimeout(() => {
+          // Scroll to the message
+          messageElement.scrollIntoView({
+            behavior: "smooth",
+            block: "center",
+          });
+        }, 100);
+
+        // Remove highlight after some time
+        const timeout = setTimeout(() => {
+          onMessageHighlighted?.();
+        }, 3000);
+
+        return () => clearTimeout(timeout);
+      }
+    }
+  }, [highlightMessageId, messages, onMessageHighlighted]);
 
   if (messages === undefined) {
     return (
@@ -110,8 +142,21 @@ export function MessageList({ channelId }: MessageListProps) {
         ) : (
           messages.map((message) => {
             const isCurrentUser = currentUser?.userId === message.userId;
+            const isHighlighted = highlightMessageId === message._id;
             return (
-              <div key={message._id} className="flex flex-col gap-2">
+              <div
+                key={message._id}
+                ref={(el) => {
+                  if (el) {
+                    messageRefs.current.set(message._id, el);
+                  } else {
+                    messageRefs.current.delete(message._id);
+                  }
+                }}
+                className={`flex flex-col gap-2 transition-colors ${
+                  isHighlighted ? "bg-primary/10 rounded-lg p-2" : ""
+                }`}
+              >
                 <Message from={isCurrentUser ? "user" : "assistant"}>
                   <MessageAvatar
                     src=""
