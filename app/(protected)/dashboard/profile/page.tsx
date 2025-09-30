@@ -36,7 +36,7 @@ export default function ProfilePage() {
                 User ID
               </label>
               <p className="font-mono text-sm bg-gray-100 p-2 rounded">
-                {user?.userId || user?._id}
+                {user?.userId}
               </p>
             </div>
 

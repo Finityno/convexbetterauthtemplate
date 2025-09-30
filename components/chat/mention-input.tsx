@@ -18,7 +18,7 @@ interface MentionInputProps {
 interface MentionSuggestion {
   userId: string;
   userName: string;
-  email: string;
+  username: string | null;
 }
 
 export function MentionInput({
