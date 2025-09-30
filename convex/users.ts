@@ -1,9 +1,17 @@
 import { v } from "convex/values";
 import { query } from "./_generated/server";
+import { authComponent } from "./auth";
 
 // Get all users who have sent messages in a channel (for @mention autocomplete)
 export const listInChannel = query({
   args: { channelId: v.id("channels") },
+  returns: v.array(
+    v.object({
+      userId: v.string(),
+      userName: v.string(),
+      username: v.union(v.string(), v.null()),
+    }),
+  ),
   handler: async (ctx, { channelId }) => {
     // Get unique users from messages in this channel
     const messages = await ctx.db
@@ -14,15 +22,19 @@ export const listInChannel = query({
     // Create a map to deduplicate users
     const usersMap = new Map<
       string,
-      { userId: string; userName: string; email: string }
+      { userId: string; userName: string; username: string | null }
     >();
 
     for (const message of messages) {
       if (!usersMap.has(message.userId)) {
+        // Try to get user from Better Auth to get username
+        const authUser = await authComponent.getUserById(ctx, message.userId);
+        const username = authUser ? (authUser as any).username || null : null;
+
         usersMap.set(message.userId, {
           userId: message.userId,
           userName: message.userName || "Unknown User",
-          email: message.userId, // For now, we'll use userId as email fallback
+          username: username,
         });
       }
     }
@@ -37,6 +49,13 @@ export const searchByName = query({
     channelId: v.id("channels"),
     query: v.string(),
   },
+  returns: v.array(
+    v.object({
+      userId: v.string(),
+      userName: v.string(),
+      username: v.union(v.string(), v.null()),
+    }),
+  ),
   handler: async (ctx, { channelId, query }) => {
     const users = await ctx.db
       .query("messages")
@@ -46,7 +65,7 @@ export const searchByName = query({
     // Deduplicate and filter users
     const usersMap = new Map<
       string,
-      { userId: string; userName: string; email: string }
+      { userId: string; userName: string; username: string | null }
     >();
 
     for (const message of users) {
@@ -55,10 +74,14 @@ export const searchByName = query({
         !usersMap.has(message.userId) &&
         userName.toLowerCase().includes(query.toLowerCase())
       ) {
+        // Try to get user from Better Auth to get username
+        const authUser = await authComponent.getUserById(ctx, message.userId);
+        const username = authUser ? (authUser as any).username || null : null;
+
         usersMap.set(message.userId, {
           userId: message.userId,
           userName,
-          email: message.userId,
+          username: username,
         });
       }
     }

@@ -323,7 +323,7 @@ export function MessageInput({ channelId }: MessageInputProps) {
                     {user.userName}
                   </p>
                   <p className="text-xs text-muted-foreground truncate">
-                    @{user.userId}
+                    @{(user as any).username || user.userName.toLowerCase().replace(/\s+/g, "")}
                   </p>
                 </div>
                 {index === selectedMentionIndex && (
