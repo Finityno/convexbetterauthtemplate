@@ -3,6 +3,7 @@
 import { Hash, MessageSquare } from "lucide-react";
 import NotificationMenu from "@/components/navbar-components/notification-menu";
 import UserMenu from "@/components/navbar-components/user-menu";
+import { PresenceIndicator } from "@/components/presence-indicator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import {
   Breadcrumb,
@@ -20,6 +21,7 @@ interface NavbarProps {
   user?: {
     email: string;
     name?: string | null;
+    userId: string;
   };
   onSignOut: () => void;
 }
@@ -55,6 +57,13 @@ export default function Navbar({ currentChannel, user, onSignOut }: NavbarProps)
 
         {/* Right side */}
         <div className="flex items-center justify-end gap-2 flex-shrink-0">
+          {user && (
+            <PresenceIndicator
+              userId={user.userId}
+              userName={user.name || user.email.split("@")[0]}
+              roomId={currentChannel?.name || "global"}
+            />
+          )}
           <NotificationMenu />
           <UserMenu user={user} onSignOut={onSignOut} />
         </div>

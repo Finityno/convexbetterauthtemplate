@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@convex-dev/better-auth": "0.8.6",
+    "@convex-dev/presence": "^0.2.1",
     "@radix-ui/react-avatar": "^1.1.10",
     "@radix-ui/react-collapsible": "^1.1.12",
     "@radix-ui/react-dialog": "^1.1.15",

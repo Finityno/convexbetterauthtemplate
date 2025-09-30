@@ -66,7 +66,15 @@ export function ChatInterface() {
         <div className="flex-shrink-0">
           <Navbar
             currentChannel={selectedChannel || undefined}
-            user={currentUser || undefined}
+            user={
+              currentUser
+                ? {
+                    email: currentUser.email,
+                    name: currentUser.name,
+                    userId: currentUser.userId,
+                  }
+                : undefined
+            }
             onSignOut={handleSignOut}
           />
         </div>
