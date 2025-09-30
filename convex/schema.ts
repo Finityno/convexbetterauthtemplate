@@ -9,6 +9,7 @@ export default defineSchema({
     isPrivate: v.optional(v.boolean()),
   })
     .index("by_createdBy", ["createdBy"])
+    .index("by_isPrivate", ["isPrivate"])
     .searchIndex("search_name", {
       searchField: "name",
     }),

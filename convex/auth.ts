@@ -4,6 +4,7 @@ import { components } from "./_generated/api";
 import { type DataModel } from "./_generated/dataModel";
 import { query, QueryCtx, MutationCtx } from "./_generated/server";
 import { betterAuth } from "better-auth";
+import { v } from "convex/values";
 
 const siteUrl = process.env.SITE_URL || "http://localhost:3001";
 
@@ -50,6 +51,15 @@ export async function getAuthenticatedUser(
 
 export const getCurrentUser = query({
   args: {},
+  returns: v.union(
+    v.object({
+      userId: v.string(),
+      email: v.string(),
+      name: v.union(v.string(), v.null()),
+      emailVerified: v.boolean(),
+    }),
+    v.null(),
+  ),
   handler: async (ctx) => {
     try {
       const user = await authComponent.getAuthUser(ctx as any);

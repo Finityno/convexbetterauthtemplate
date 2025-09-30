@@ -5,12 +5,22 @@ import { getAuthenticatedUser } from "./auth";
 // Get all public channels
 export const list = query({
   args: {},
+  returns: v.array(
+    v.object({
+      _id: v.id("channels"),
+      _creationTime: v.number(),
+      name: v.string(),
+      description: v.optional(v.string()),
+      createdBy: v.string(),
+      isPrivate: v.optional(v.boolean()),
+    }),
+  ),
   handler: async (ctx) => {
     const channels = await ctx.db
       .query("channels")
-      .filter((q) => q.or(q.eq(q.field("isPrivate"), false), q.eq(q.field("isPrivate"), undefined)))
+      .withIndex("by_isPrivate", (q) => q.eq("isPrivate", false))
       .order("desc")
-      .collect();
+      .take(100);
 
     return channels;
   },
@@ -19,6 +29,17 @@ export const list = query({
 // Get a single channel by ID
 export const get = query({
   args: { channelId: v.id("channels") },
+  returns: v.union(
+    v.object({
+      _id: v.id("channels"),
+      _creationTime: v.number(),
+      name: v.string(),
+      description: v.optional(v.string()),
+      createdBy: v.string(),
+      isPrivate: v.optional(v.boolean()),
+    }),
+    v.null(),
+  ),
   handler: async (ctx, { channelId }) => {
     const channel = await ctx.db.get(channelId);
     return channel;
@@ -32,6 +53,7 @@ export const create = mutation({
     description: v.optional(v.string()),
     isPrivate: v.optional(v.boolean()),
   },
+  returns: v.id("channels"),
   handler: async (ctx, { name, description, isPrivate }) => {
     // Get authenticated user
     const user = await getAuthenticatedUser(ctx);
@@ -64,6 +86,7 @@ export const update = mutation({
     name: v.optional(v.string()),
     description: v.optional(v.string()),
   },
+  returns: v.id("channels"),
   handler: async (ctx, { channelId, name, description }) => {
     // Get authenticated user
     const user = await getAuthenticatedUser(ctx);
@@ -107,6 +130,7 @@ export const remove = mutation({
   args: {
     channelId: v.id("channels"),
   },
+  returns: v.id("channels"),
   handler: async (ctx, { channelId }) => {
     // Get authenticated user
     const user = await getAuthenticatedUser(ctx);

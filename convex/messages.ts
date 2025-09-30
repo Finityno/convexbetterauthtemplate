@@ -9,6 +9,24 @@ export const list = query({
     channelId: v.id("channels"),
     paginationOpts: paginationOptsValidator,
   },
+  returns: v.object({
+    page: v.array(
+      v.object({
+        _id: v.id("messages"),
+        _creationTime: v.number(),
+        channelId: v.id("channels"),
+        userId: v.string(),
+        userName: v.optional(v.string()),
+        text: v.string(),
+        storageId: v.optional(v.id("_storage")),
+        fileType: v.optional(v.string()),
+        fileName: v.optional(v.string()),
+        fileSize: v.optional(v.number()),
+      }),
+    ),
+    isDone: v.boolean(),
+    continueCursor: v.string(),
+  }),
   handler: async (ctx, { channelId, paginationOpts }) => {
     // Verify channel exists
     const channel = await ctx.db.get(channelId);
@@ -33,6 +51,20 @@ export const getRecent = query({
     channelId: v.id("channels"),
     limit: v.optional(v.number()),
   },
+  returns: v.array(
+    v.object({
+      _id: v.id("messages"),
+      _creationTime: v.number(),
+      channelId: v.id("channels"),
+      userId: v.string(),
+      userName: v.optional(v.string()),
+      text: v.string(),
+      storageId: v.optional(v.id("_storage")),
+      fileType: v.optional(v.string()),
+      fileName: v.optional(v.string()),
+      fileSize: v.optional(v.number()),
+    }),
+  ),
   handler: async (ctx, { channelId, limit = 50 }) => {
     // Verify channel exists
     const channel = await ctx.db.get(channelId);
@@ -76,6 +108,7 @@ export const send = mutation({
     fileName: v.optional(v.string()),
     fileSize: v.optional(v.number()),
   },
+  returns: v.id("messages"),
   handler: async (ctx, { channelId, text, storageId, fileType, fileName, fileSize }) => {
     // Get authenticated user
     const user = await getAuthenticatedUser(ctx);
@@ -120,6 +153,7 @@ export const update = mutation({
     messageId: v.id("messages"),
     text: v.string(),
   },
+  returns: v.id("messages"),
   handler: async (ctx, { messageId, text }) => {
     // Get authenticated user
     const user = await getAuthenticatedUser(ctx);
@@ -158,6 +192,7 @@ export const remove = mutation({
   args: {
     messageId: v.id("messages"),
   },
+  returns: v.id("messages"),
   handler: async (ctx, { messageId }) => {
     // Get authenticated user
     const user = await getAuthenticatedUser(ctx);
