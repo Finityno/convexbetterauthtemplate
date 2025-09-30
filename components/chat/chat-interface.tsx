@@ -61,41 +61,43 @@ export function ChatInterface() {
         onCreateChannel={() => setIsCreateChannelOpen(true)}
         onChannelDeleted={handleChannelDeleted}
       />
-      <SidebarInset>
-        <div className="flex flex-col h-full">
-          {/* Navbar */}
-          <Navbar
-            currentChannel={selectedChannel || undefined}
-            user={currentUser || undefined}
-            onSignOut={handleSignOut}
-          />
+      <SidebarInset className="flex flex-col h-screen overflow-hidden">
+        {/* Navbar */}
+        <Navbar
+          currentChannel={selectedChannel || undefined}
+          user={currentUser || undefined}
+          onSignOut={handleSignOut}
+        />
 
-          {/* Messages + Input */}
-          {selectedChannelId ? (
-            <>
+        {/* Messages + Input */}
+        {selectedChannelId ? (
+          <>
+            <div className="flex-1 min-h-0 overflow-hidden">
               <MessageList channelId={selectedChannelId} />
-              <MessageInput channelId={selectedChannelId} />
-            </>
-          ) : (
-            <div className="flex-1 flex items-center justify-center text-muted-foreground p-4">
-              {channels === undefined ? (
-                <p>Loading channels...</p>
-              ) : channels.length === 0 ? (
-                <div className="text-center">
-                  <p className="mb-4">No channels yet.</p>
-                  <button
-                    onClick={() => setIsCreateChannelOpen(true)}
-                    className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:opacity-90 transition-opacity"
-                  >
-                    Create Your First Channel
-                  </button>
-                </div>
-              ) : (
-                <p>Select a channel from the sidebar</p>
-              )}
             </div>
-          )}
-        </div>
+            <div className="flex-shrink-0 border-t">
+              <MessageInput channelId={selectedChannelId} />
+            </div>
+          </>
+        ) : (
+          <div className="flex-1 flex items-center justify-center text-muted-foreground p-4">
+            {channels === undefined ? (
+              <p>Loading channels...</p>
+            ) : channels.length === 0 ? (
+              <div className="text-center">
+                <p className="mb-4">No channels yet.</p>
+                <button
+                  onClick={() => setIsCreateChannelOpen(true)}
+                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:opacity-90 transition-opacity"
+                >
+                  Create Your First Channel
+                </button>
+              </div>
+            ) : (
+              <p>Select a channel from the sidebar</p>
+            )}
+          </div>
+        )}
       </SidebarInset>
 
       {/* Create Channel Dialog */}

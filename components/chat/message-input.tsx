@@ -152,7 +152,7 @@ export function MessageInput({ channelId }: MessageInputProps) {
   };
 
   return (
-    <div className="p-4 flex-shrink-0">
+    <div className="p-4">
       <PromptInput
         onSubmit={handleSubmit}
         className="divide-y-0 relative"

@@ -99,7 +99,7 @@ export function MessageList({ channelId }: MessageListProps) {
   }
 
   return (
-    <Conversation className="flex-1">
+    <Conversation className="h-full">
       <ConversationContent>
         {messages.length === 0 ? (
           <ConversationEmptyState
