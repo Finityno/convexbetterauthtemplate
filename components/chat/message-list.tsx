@@ -153,8 +153,10 @@ export function MessageList({
                     messageRefs.current.delete(message._id);
                   }
                 }}
-                className={`flex flex-col gap-2 transition-colors ${
-                  isHighlighted ? "bg-primary/10 rounded-lg p-2" : ""
+                className={`flex flex-col gap-2 transition-all duration-300 ${
+                  isHighlighted
+                    ? "bg-primary/20 ring-2 ring-primary/50 rounded-lg p-2 animate-pulse"
+                    : ""
                 }`}
               >
                 <Message from={isCurrentUser ? "user" : "assistant"}>

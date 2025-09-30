@@ -14,15 +14,23 @@ export const list = query({
       .order("desc")
       .take(50);
 
-    // Enrich notifications with username from Better Auth
+    // Enrich notifications with username from Better Auth and clean message text
     const enrichedNotifications = await Promise.all(
       notifications.map(async (notification) => {
         const authUser = await authComponent.getAnyUserById(ctx, notification.fromUserId);
         const username = authUser ? (authUser as any).username || null : null;
 
+        // Remove userId from mentions in message preview
+        // Convert @[userName](userId) to just @userName
+        const cleanedMessageText = notification.messageText.replace(
+          /@\[([^\]]+)\]\([a-zA-Z0-9_-]+\)/g,
+          "@$1",
+        );
+
         return {
           ...notification,
           fromUsername: username,
+          messageText: cleanedMessageText,
         };
       }),
     );
